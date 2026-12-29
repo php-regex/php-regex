@@ -1,7 +1,7 @@
 {
     "repo": "simplepie/simplepie",
     "github": "simplepie/simplepie",
-    "sha": "11567a82959a985e89fb81f858fb4fbbcb349197",
+    "sha": "b82f624be929b2f60a2961a9d2354b3506ce99b7",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -11,7 +11,7 @@
         {
             "id": "f-6bd54a9a5c",
             "file": "src/Item.php",
-            "line": 2328,
+            "line": 2330,
             "column": 115,
             "pattern": "/^((?:-)?[0-9]+(?:\\.[0-9]+)) ((?:-)?[0-9]+(?:\\.[0-9]+))$/",
             "source": "preg_match()",
@@ -41,10 +41,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/Item.php#L2325-L2331",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/Item.php#L2327-L2333",
             "snippet": [
                 {
-                    "number": 2325,
+                    "number": 2327,
                     "focus": false,
                     "runs": [
                         [
@@ -54,7 +54,7 @@
                     ]
                 },
                 {
-                    "number": 2326,
+                    "number": 2328,
                     "focus": false,
                     "runs": [
                         [
@@ -64,7 +64,7 @@
                     ]
                 },
                 {
-                    "number": 2327,
+                    "number": 2329,
                     "focus": false,
                     "runs": [
                         [
@@ -74,7 +74,7 @@
                     ]
                 },
                 {
-                    "number": 2328,
+                    "number": 2330,
                     "focus": true,
                     "runs": [
                         [
@@ -268,7 +268,7 @@
                     ]
                 },
                 {
-                    "number": 2329,
+                    "number": 2331,
                     "focus": false,
                     "runs": [
                         [
@@ -278,7 +278,7 @@
                     ]
                 },
                 {
-                    "number": 2330,
+                    "number": 2332,
                     "focus": false,
                     "runs": [
                         [
@@ -288,7 +288,7 @@
                     ]
                 },
                 {
-                    "number": 2331,
+                    "number": 2333,
                     "focus": false,
                     "runs": [
                         [
@@ -302,7 +302,7 @@
         {
             "id": "f-6bd54a9a5c-2",
             "file": "src/Item.php",
-            "line": 2353,
+            "line": 2355,
             "column": 115,
             "pattern": "/^((?:-)?[0-9]+(?:\\.[0-9]+)) ((?:-)?[0-9]+(?:\\.[0-9]+))$/",
             "source": "preg_match()",
@@ -332,28 +332,8 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/Item.php#L2350-L2356",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/Item.php#L2352-L2358",
             "snippet": [
-                {
-                    "number": 2350,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            return (float) $return[0]['data'];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2351,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        } elseif ($return = $this->get_item_tags(\\SimplePie\\SimplePie::NAMESPACE_W3C_BASIC_GEO, 'lon')) {",
-                            ""
-                        ]
-                    ]
-                },
                 {
                     "number": 2352,
                     "focus": false,
@@ -366,6 +346,26 @@
                 },
                 {
                     "number": 2353,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        } elseif ($return = $this->get_item_tags(\\SimplePie\\SimplePie::NAMESPACE_W3C_BASIC_GEO, 'lon')) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2354,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return (float) $return[0]['data'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2355,
                     "focus": true,
                     "runs": [
                         [
@@ -559,7 +559,7 @@
                     ]
                 },
                 {
-                    "number": 2354,
+                    "number": 2356,
                     "focus": false,
                     "runs": [
                         [
@@ -569,7 +569,7 @@
                     ]
                 },
                 {
-                    "number": 2355,
+                    "number": 2357,
                     "focus": false,
                     "runs": [
                         [
@@ -579,7 +579,7 @@
                     ]
                 },
                 {
-                    "number": 2356,
+                    "number": 2358,
                     "focus": false,
                     "runs": [
                         [
@@ -593,7 +593,7 @@
         {
             "id": "f-59eac77d08",
             "file": "src/Sanitize.php",
-            "line": 421,
+            "line": 426,
             "column": 32,
             "pattern": "/(&(#(x[0-9a-fA-F]+|[0-9]+)|[a-zA-Z0-9]+)|<\\/[A-Za-z][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3E]*((?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]+[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3D\\x3E]*(?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*=[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*(?:\"(?:[^\"]*)\"|'(?:[^']*)'|(?:[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x22\\x27\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x3E]*)?))?)*)[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*>)/",
             "source": "preg_match()",
@@ -626,10 +626,10 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/Sanitize.php#L418-L424",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/Sanitize.php#L423-L429",
             "snippet": [
                 {
-                    "number": 418,
+                    "number": 423,
                     "focus": false,
                     "runs": [
                         [
@@ -639,7 +639,7 @@
                     ]
                 },
                 {
-                    "number": 419,
+                    "number": 424,
                     "focus": false,
                     "runs": [
                         [
@@ -649,7 +649,7 @@
                     ]
                 },
                 {
-                    "number": 420,
+                    "number": 425,
                     "focus": false,
                     "runs": [
                         [
@@ -659,7 +659,7 @@
                     ]
                 },
                 {
-                    "number": 421,
+                    "number": 426,
                     "focus": true,
                     "runs": [
                         [
@@ -669,7 +669,7 @@
                     ]
                 },
                 {
-                    "number": 422,
+                    "number": 427,
                     "focus": false,
                     "runs": [
                         [
@@ -679,7 +679,7 @@
                     ]
                 },
                 {
-                    "number": 423,
+                    "number": 428,
                     "focus": false,
                     "runs": [
                         [
@@ -689,7 +689,7 @@
                     ]
                 },
                 {
-                    "number": 424,
+                    "number": 429,
                     "focus": false,
                     "runs": [
                         [
@@ -703,7 +703,7 @@
         {
             "id": "f-bd8ca796b3",
             "file": "src/Sanitize.php",
-            "line": 577,
+            "line": 586,
             "column": 30,
             "pattern": "%</?(?:html|body)[^>]*?>%is",
             "source": "preg_replace()",
@@ -726,10 +726,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/Sanitize.php#L574-L580",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/Sanitize.php#L583-L589",
             "snippet": [
                 {
-                    "number": 574,
+                    "number": 583,
                     "focus": false,
                     "runs": [
                         [
@@ -739,7 +739,7 @@
                     ]
                 },
                 {
-                    "number": 575,
+                    "number": 584,
                     "focus": false,
                     "runs": [
                         [
@@ -749,7 +749,7 @@
                     ]
                 },
                 {
-                    "number": 576,
+                    "number": 585,
                     "focus": false,
                     "runs": [
                         [
@@ -759,7 +759,7 @@
                     ]
                 },
                 {
-                    "number": 577,
+                    "number": 586,
                     "focus": true,
                     "runs": [
                         [
@@ -769,7 +769,7 @@
                     ]
                 },
                 {
-                    "number": 578,
+                    "number": 587,
                     "focus": false,
                     "runs": [
                         [
@@ -779,7 +779,7 @@
                     ]
                 },
                 {
-                    "number": 579,
+                    "number": 588,
                     "focus": false,
                     "runs": [
                         [
@@ -789,7 +789,7 @@
                     ]
                 },
                 {
-                    "number": 580,
+                    "number": 589,
                     "focus": false,
                     "runs": [
                         [
@@ -803,7 +803,7 @@
         {
             "id": "f-73ce12298d",
             "file": "src/SimplePie.php",
-            "line": 2999,
+            "line": 3009,
             "column": 102,
             "pattern": "/^((?:-)?[0-9]+(?:\\.[0-9]+)) ((?:-)?[0-9]+(?:\\.[0-9]+))$/",
             "source": "preg_match()",
@@ -833,10 +833,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/SimplePie.php#L2996-L3002",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/SimplePie.php#L3006-L3012",
             "snippet": [
                 {
-                    "number": 2996,
+                    "number": 3006,
                     "focus": false,
                     "runs": [
                         [
@@ -846,7 +846,7 @@
                     ]
                 },
                 {
-                    "number": 2997,
+                    "number": 3007,
                     "focus": false,
                     "runs": [
                         [
@@ -856,7 +856,7 @@
                     ]
                 },
                 {
-                    "number": 2998,
+                    "number": 3008,
                     "focus": false,
                     "runs": [
                         [
@@ -866,7 +866,7 @@
                     ]
                 },
                 {
-                    "number": 2999,
+                    "number": 3009,
                     "focus": true,
                     "runs": [
                         [
@@ -1060,7 +1060,7 @@
                     ]
                 },
                 {
-                    "number": 3000,
+                    "number": 3010,
                     "focus": false,
                     "runs": [
                         [
@@ -1070,7 +1070,7 @@
                     ]
                 },
                 {
-                    "number": 3001,
+                    "number": 3011,
                     "focus": false,
                     "runs": [
                         [
@@ -1080,7 +1080,7 @@
                     ]
                 },
                 {
-                    "number": 3002,
+                    "number": 3012,
                     "focus": false,
                     "runs": [
                         [
@@ -1094,7 +1094,7 @@
         {
             "id": "f-73ce12298d-2",
             "file": "src/SimplePie.php",
-            "line": 3024,
+            "line": 3034,
             "column": 102,
             "pattern": "/^((?:-)?[0-9]+(?:\\.[0-9]+)) ((?:-)?[0-9]+(?:\\.[0-9]+))$/",
             "source": "preg_match()",
@@ -1124,10 +1124,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/SimplePie.php#L3021-L3027",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/SimplePie.php#L3031-L3037",
             "snippet": [
                 {
-                    "number": 3021,
+                    "number": 3031,
                     "focus": false,
                     "runs": [
                         [
@@ -1137,7 +1137,7 @@
                     ]
                 },
                 {
-                    "number": 3022,
+                    "number": 3032,
                     "focus": false,
                     "runs": [
                         [
@@ -1147,7 +1147,7 @@
                     ]
                 },
                 {
-                    "number": 3023,
+                    "number": 3033,
                     "focus": false,
                     "runs": [
                         [
@@ -1157,7 +1157,7 @@
                     ]
                 },
                 {
-                    "number": 3024,
+                    "number": 3034,
                     "focus": true,
                     "runs": [
                         [
@@ -1351,7 +1351,7 @@
                     ]
                 },
                 {
-                    "number": 3025,
+                    "number": 3035,
                     "focus": false,
                     "runs": [
                         [
@@ -1361,7 +1361,7 @@
                     ]
                 },
                 {
-                    "number": 3026,
+                    "number": 3036,
                     "focus": false,
                     "runs": [
                         [
@@ -1371,7 +1371,7 @@
                     ]
                 },
                 {
-                    "number": 3027,
+                    "number": 3037,
                     "focus": false,
                     "runs": [
                         [
@@ -1415,7 +1415,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/Source.php#L469-L475",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/Source.php#L469-L475",
             "snippet": [
                 {
                     "number": 469,
@@ -1706,7 +1706,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/simplepie/simplepie/blob/11567a82959a985e89fb81f858fb4fbbcb349197/src/Source.php#L485-L491",
+            "permalink": "https://github.com/simplepie/simplepie/blob/b82f624be929b2f60a2961a9d2354b3506ce99b7/src/Source.php#L485-L491",
             "snippet": [
                 {
                     "number": 485,

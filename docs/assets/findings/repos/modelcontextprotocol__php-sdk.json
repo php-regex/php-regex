@@ -1,7 +1,7 @@
 {
     "repo": "modelcontextprotocol/php-sdk",
     "github": "modelcontextprotocol/php-sdk",
-    "sha": "389d92488bf0800be7712a1e89072588535114cb",
+    "sha": "f8831f440e823edf8873d20fa7929d32e6bea78f",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L864-L870",
+            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/f8831f440e823edf8873d20fa7929d32e6bea78f/src/Server/Capability/Discovery/SchemaGenerator.php#L864-L870",
             "snippet": [
                 {
                     "number": 864,
@@ -209,7 +209,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L911-L917",
+            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/f8831f440e823edf8873d20fa7929d32e6bea78f/src/Server/Capability/Discovery/SchemaGenerator.php#L911-L917",
             "snippet": [
                 {
                     "number": 911,
@@ -393,7 +393,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L930-L936",
+            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/f8831f440e823edf8873d20fa7929d32e6bea78f/src/Server/Capability/Discovery/SchemaGenerator.php#L930-L936",
             "snippet": [
                 {
                     "number": 930,
@@ -577,7 +577,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L982-L988",
+            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/f8831f440e823edf8873d20fa7929d32e6bea78f/src/Server/Capability/Discovery/SchemaGenerator.php#L982-L988",
             "snippet": [
                 {
                     "number": 982,
@@ -836,7 +836,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L1032-L1038",
+            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/f8831f440e823edf8873d20fa7929d32e6bea78f/src/Server/Capability/Discovery/SchemaGenerator.php#L1032-L1038",
             "snippet": [
                 {
                     "number": 1032,
@@ -1160,7 +1160,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L1046-L1052",
+            "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/f8831f440e823edf8873d20fa7929d32e6bea78f/src/Server/Capability/Discovery/SchemaGenerator.php#L1046-L1052",
             "snippet": [
                 {
                     "number": 1046,

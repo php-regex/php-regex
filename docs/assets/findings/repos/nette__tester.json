@@ -1,7 +1,7 @@
 {
     "repo": "nette/tester",
     "github": "nette/tester",
-    "sha": "a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22",
+    "sha": "5656d868dc13643e1e768b9bcd7776d143a495b4",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Dumper.php#L355-L361",
+            "permalink": "https://github.com/nette/tester/blob/5656d868dc13643e1e768b9bcd7776d143a495b4/src/Framework/Dumper.php#L355-L361",
             "snippet": [
                 {
                     "number": 355,
@@ -179,7 +179,7 @@
         {
             "id": "f-06d50b36a8",
             "file": "src/Framework/Helpers.php",
-            "line": 115,
+            "line": 116,
             "column": 18,
             "pattern": "#^[ \\t*]*+([^\\s@].*)#mi",
             "source": "preg_match()",
@@ -202,10 +202,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Helpers.php#L112-L118",
+            "permalink": "https://github.com/nette/tester/blob/5656d868dc13643e1e768b9bcd7776d143a495b4/src/Framework/Helpers.php#L113-L119",
             "snippet": [
                 {
-                    "number": 112,
+                    "number": 113,
                     "focus": false,
                     "runs": [
                         [
@@ -215,7 +215,7 @@
                     ]
                 },
                 {
-                    "number": 113,
+                    "number": 114,
                     "focus": false,
                     "runs": [
                         [
@@ -225,7 +225,7 @@
                     ]
                 },
                 {
-                    "number": 114,
+                    "number": 115,
                     "focus": false,
                     "runs": [
                         [
@@ -235,7 +235,7 @@
                     ]
                 },
                 {
-                    "number": 115,
+                    "number": 116,
                     "focus": true,
                     "runs": [
                         [
@@ -317,7 +317,7 @@
                     ]
                 },
                 {
-                    "number": 116,
+                    "number": 117,
                     "focus": false,
                     "runs": [
                         [
@@ -327,213 +327,21 @@
                     ]
                 },
                 {
-                    "number": 117,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
                     "number": 118,
                     "focus": false,
                     "runs": [
                         [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-03bba85076",
-            "file": "src/Framework/Helpers.php",
-            "line": 119,
-            "column": 18,
-            "pattern": "#^[ \\t*]*@(\\w+)([^\\w\\r\\n].*)?#mi",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#^[ \\t*]*@(\\w+)([^\\w\\r\\n].*)?#m",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Helpers.php#L116-L122",
-            "snippet": [
-                {
-                    "number": 116,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$options[0] = trim($matches[1]);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 117,
-                    "focus": false,
-                    "runs": [
-                        [
                             "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 118,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
                             ""
                         ]
                     ]
                 },
                 {
                     "number": 119,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tpreg_match_all(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            " \\t*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "\\r\\n",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "].",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "mi",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $content[1], $matches, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 120,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\tforeach ($matches as $match) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 121,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$name = strtolower($match[1]);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 122,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$value = isset($match[2]) ? trim($match[2]) : '';",
+                            "",
                             ""
                         ]
                     ]

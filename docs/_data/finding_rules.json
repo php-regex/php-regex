@@ -106,8 +106,15 @@
                 "repo": "codeigniter4/CodeIgniter4",
                 "id": "f-4073f59e93",
                 "file": "system/Database/OCI8/Connection.php",
-                "line": 260,
+                "line": 258,
                 "pattern": "/\\/\\*(.|\\n)*?\\*\\//m"
+            },
+            {
+                "repo": "tempestphp/tempest-framework",
+                "id": "f-4a0321f28f",
+                "file": "src/Tempest/Framework/Commands/MetaViewComponentCommand.php",
+                "line": 73,
+                "pattern": "/<x-slot\\s*(name=\"(?<name>[\\w-]+)\")?((\\s*\\/>)|>(?<default>(.|\\n)*?)<\\/x-slot>)/"
             },
             {
                 "repo": "google/google-cloud-php",
@@ -115,13 +122,6 @@
                 "file": "dev/src/Command/ComponentUpdateReadmeSampleCommand.php",
                 "line": 88,
                 "pattern": "/### Sample\\n\\n(```(.|\\n)*```)/"
-            },
-            {
-                "repo": "tempestphp/highlight",
-                "id": "f-13725f83f7",
-                "file": "src/Languages/Base/Injections/AdditionInjection.php",
-                "line": 25,
-                "pattern": "/(\\{\\+)((.|\\n)*?)(\\+})/"
             }
         ]
     },
@@ -166,6 +166,13 @@
                 "pattern": "#^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^.\\\\/]+?)|))[\\\\/.]*$#m"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-16543323f0",
+                "file": "src/Symfony/Component/Notifier/Bridge/Smsbox/SmsboxTransport.php",
+                "line": 69,
+                "pattern": "/^(\\+|)[0-9]{7,14}$/"
+            },
+            {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-a1762bae1e",
                 "file": "includes/JobQueue/JobRunner.php",
@@ -180,39 +187,32 @@
                 "pattern": "{([^:]+|)}"
             },
             {
-                "repo": "Automattic/jetpack",
-                "id": "f-dbbb6bb8d5",
-                "file": "projects/packages/google-analytics/src/class-ga-manager.php",
-                "line": 27,
-                "pattern": "/^(|UA-\\d+-\\d+|G-[A-Z0-9]+)$/i"
-            },
-            {
-                "repo": "pimcore/pimcore",
-                "id": "f-401a65acef",
-                "file": "models/Element/Service.php",
-                "line": 560,
-                "pattern": "/_copy(|_\\d*)$/"
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-61894224eb",
+                "file": "src/Adapter/ImageThumbnailsRegenerator.php",
+                "line": 133,
+                "pattern": "/^[0-9]*(|_thumb)\\.jpg$/"
             }
         ]
     },
     "regex.lint.alternation.overlap": {
-        "findings": 11,
-        "projects": 9,
+        "findings": 10,
+        "projects": 8,
         "docs": "/reference/rules/overlapping-alternation-branches/",
         "examples": [
-            {
-                "repo": "magento/magento2",
-                "id": "f-9a4fae5e23",
-                "file": "app/code/Magento/Catalog/Model/ResourceModel/Product/Collection.php",
-                "line": 2338,
-                "pattern": "/^%s( (<|>|=|<=|>=|<>) %s)*$/"
-            },
             {
                 "repo": "symfony/symfony",
                 "id": "f-7b3b0a9860",
                 "file": "src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php",
                 "line": 203,
                 "pattern": "#^\\s*(?:\\d+\\s*(?:sec|second|min|minute|hour)s?\\s*)+$#"
+            },
+            {
+                "repo": "magento/magento2",
+                "id": "f-9a4fae5e23",
+                "file": "app/code/Magento/Catalog/Model/ResourceModel/Product/Collection.php",
+                "line": 2338,
+                "pattern": "/^%s( (<|>|=|<=|>=|<>) %s)*$/"
             },
             {
                 "repo": "phpmyadmin/phpmyadmin",
@@ -250,11 +250,11 @@
                 "pattern": "/\\r?\\n(\\s|\\t)?/"
             },
             {
-                "repo": "flarum/framework",
-                "id": "f-72ed1df461",
-                "file": "extensions/package-manager/src/Config/Repositories.php",
-                "line": 30,
-                "pattern": "#^(?:token|access[_-]?token|auth[_-]?token|api[_-]?key|apikey|key|secret|password|auth)$#i"
+                "repo": "symfony/symfony",
+                "id": "f-e32de939bd",
+                "file": "src/Symfony/Component/HtmlSanitizer/TextSanitizer/UrlSanitizer.php",
+                "line": 267,
+                "pattern": ",%(2[1-9A-Fa-f]|[3-7][0-9A-Fa-f]|61|62|64|65|66|7[AB]|5F),"
             },
             {
                 "repo": "freescout-help-desk/freescout",
@@ -271,16 +271,16 @@
                 "pattern": "#id|id_\\w#"
             },
             {
-                "repo": "symfony/symfony",
-                "id": "f-e32de939bd",
-                "file": "src/Symfony/Component/HtmlSanitizer/TextSanitizer/UrlSanitizer.php",
-                "line": 266,
-                "pattern": ",%(2[1-9A-Fa-f]|[3-7][0-9A-Fa-f]|61|62|64|65|66|7[AB]|5F),"
+                "repo": "flarum/framework",
+                "id": "f-72ed1df461",
+                "file": "extensions/package-manager/src/Config/Repositories.php",
+                "line": 30,
+                "pattern": "#^(?:token|access[_-]?token|auth[_-]?token|api[_-]?key|apikey|key|secret|password|auth)$#i"
             }
         ]
     },
     "regex.lint.anchor.alternationPrecedence": {
-        "findings": 87,
+        "findings": 90,
         "projects": 46,
         "docs": "/reference/rules/anchor-precedence-in-alternation/",
         "examples": [
@@ -290,6 +290,13 @@
                 "file": "public/admin/tool/brickfield/classes/local/htmlchecker/common/checks/img_alt_is_different.php",
                 "line": 43,
                 "pattern": "/.jpg|.JPG|.png|.PNG|.gif|.GIF|.jpeg|.JPEG$/"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-700af2df19",
+                "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php",
+                "line": 444,
+                "pattern": "/^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?)$/"
             },
             {
                 "repo": "wikimedia/mediawiki",
@@ -304,13 +311,6 @@
                 "file": "src/wp-includes/html-api/class-wp-html-tag-processor.php",
                 "line": 4031,
                 "pattern": "/^-?>|--!?>/"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-f9befd648e",
-                "file": "projects/packages/changelogger/src/Utils.php",
-                "line": 204,
-                "pattern": "/(?:^Merge pull request #(\\d+))|(?:\\(#(\\d+)\\)$)/"
             },
             {
                 "repo": "PrestaShop/PrestaShop",
@@ -337,7 +337,7 @@
                 "repo": "PHPOffice/PhpSpreadsheet",
                 "id": "f-3c6e651f17",
                 "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-                "line": 1941,
+                "line": 1950,
                 "pattern": "/$((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mui"
             }
         ]
@@ -411,6 +411,13 @@
                 "pattern": "/\\n[\\t\\s]*/"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-db2ef0eace",
+                "file": "src/Symfony/Component/AssetMapper/ImportMap/ImportMapManager.php",
+                "line": 75,
+                "pattern": "/((?P<package>@?[^=@\\n]+))(?:@(?P<version>[^=\\n]+))?(?:=(?P<alias>[^\\s\\n]+))?/"
+            },
+            {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-3b17c688d3",
                 "file": "includes/Rest/Router.php",
@@ -430,19 +437,12 @@
                 "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
                 "line": 1009,
                 "pattern": "/^([\\w\\-_\\/]+)::./"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-69a1f4ed05",
-                "file": "projects/packages/jetpack-mu-wpcom/src/features/custom-css/csstidy/class.csstidy-ctype.php",
-                "line": 37,
-                "pattern": "/[^\\s\\x0D\n\t\\x0C]/"
             }
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 161,
-        "projects": 43,
+        "findings": 152,
+        "projects": 42,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
             {
@@ -453,18 +453,18 @@
                 "pattern": "/^\\* VANISHED [()EARLIER]*/i"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-82161ccb2e",
+                "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
+                "line": 416,
+                "pattern": "{multipart/form-data; boundary=(?|\"([^\"\\r\\n]++)\"|([-!#$%&'*+.^_`|~_A-Za-z0-9]++))}"
+            },
+            {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-9a7a02ceb9",
                 "file": "includes/Search/SearchHighlighter.php",
                 "line": 406,
                 "pattern": "/[ ,.!?~!@#$%^&*\\(\\)+=\\-\\\\|\\[\\]\"'<>]/"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-8915b12eef",
-                "file": "projects/packages/sync/src/replicastore/class-table-checksum.php",
-                "line": 482,
-                "pattern": "/^[0-9,a-z,A-Z$_]+$/i"
             },
             {
                 "repo": "PrestaShop/PrestaShop",
@@ -474,11 +474,11 @@
                 "pattern": "/^[~:#,$%&_=\\(\\)\\.\\? \\+\\-@\\/a-zA-Z0-9\\pL\\pS-]+$/u"
             },
             {
-                "repo": "DataDog/dd-trace-php",
-                "id": "f-907b159ea7",
-                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v1.php",
-                "line": 71,
-                "pattern": "#^[\\x00-\\x40\\xA8\\xB8\\x80-\\xFF]+$#"
+                "repo": "Automattic/jetpack",
+                "id": "f-8915b12eef",
+                "file": "projects/packages/sync/src/replicastore/class-table-checksum.php",
+                "line": 482,
+                "pattern": "/^[0-9,a-z,A-Z$_]+$/i"
             }
         ]
     },
@@ -487,6 +487,13 @@
         "projects": 17,
         "docs": "/reference/rules/alternation-like-character-classes/",
         "examples": [
+            {
+                "repo": "symfony/symfony",
+                "id": "f-f3fb599178",
+                "file": "src/Symfony/Component/String/Resources/WcswidthDataGenerator.php",
+                "line": 47,
+                "pattern": "/^([A-H\\d]{4,})(?:\\.\\.([A-H\\d]{4,}))? +; [W|F]/m"
+            },
             {
                 "repo": "Automattic/jetpack",
                 "id": "f-17b99f3dbb",
@@ -509,13 +516,6 @@
                 "pattern": "@(href|src)\\s*=[\"']([^(http|mailto|javascript|data:|#)].*?(css|jpe?g|gif|png)?)[\"']@is"
             },
             {
-                "repo": "symfony/symfony",
-                "id": "f-f3fb599178",
-                "file": "src/Symfony/Component/String/Resources/WcswidthDataGenerator.php",
-                "line": 47,
-                "pattern": "/^([A-H\\d]{4,})(?:\\.\\.([A-H\\d]{4,}))? +; [W|F]/m"
-            },
-            {
                 "repo": "salesagility/SuiteCRM",
                 "id": "f-b44eda351e",
                 "file": "include/export_utils.php",
@@ -525,8 +525,8 @@
         ]
     },
     "regex.lint.charclass.suspiciousRange": {
-        "findings": 104,
-        "projects": 21,
+        "findings": 103,
+        "projects": 20,
         "docs": "/reference/rules/suspicious-ascii-ranges/",
         "examples": [
             {
@@ -732,17 +732,17 @@
                 "pattern": "/.*?(\\$(?![0-9])(?:[a-zA-Z0-9-_]|(?:\\\\[!\"#$%&'()*+,.\\/:;<=>?@\\[\\]^{|}~]))+)/D"
             },
             {
-                "repo": "guzzle/psr7",
-                "id": "f-a0e8e364be",
-                "file": "src/Rfc9112.php",
-                "line": 101,
-                "pattern": "/^[A-Za-z][A-Za-z0-9+.-]*:\\/\\//D"
+                "repo": "woocommerce/woocommerce",
+                "id": "f-aa007361ff",
+                "file": ".github/workflows/scripts/post-request-shared.php",
+                "line": 119,
+                "pattern": "/^\\d+\\.\\d+\\.\\d+/D"
             }
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 540,
-        "projects": 85,
+        "findings": 497,
+        "projects": 81,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
             {
@@ -751,6 +751,13 @@
                 "file": "public/admin/tool/brickfield/classes/local/htmlchecker/common/brickfield_accessibility_css.php",
                 "line": 324,
                 "pattern": "/\\/\\*(.*)?\\*\\//Usi"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-50c26e0232",
+                "file": "src/Symfony/Component/Serializer/Encoder/XmlEncoder.php",
+                "line": 254,
+                "pattern": "#^[\\pL_][\\pL0-9._:-]*$#ui"
             },
             {
                 "repo": "wikimedia/mediawiki",
@@ -763,22 +770,15 @@
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-55515c0dfd",
                 "file": "app/Console/Commands/FetchEmails.php",
-                "line": 1085,
+                "line": 1181,
                 "pattern": "/^[[:alpha:]]{1,3}\\s*:(.*)/i"
             },
             {
                 "repo": "WordPress/wordpress-develop",
-                "id": "f-8c59e524cd",
-                "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-                "line": 1733,
-                "pattern": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#i"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-d0d6c65113",
-                "file": "projects/packages/agents-manager/src/class-agents-manager.php",
-                "line": 438,
-                "pattern": "/([-_].*)$/i"
+                "id": "f-8054530b8b",
+                "file": "src/wp-includes/Requests/src/Requests.php",
+                "line": 768,
+                "pattern": "#(\\s+)#i"
             }
         ]
     },
@@ -793,6 +793,13 @@
                 "file": "public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php",
                 "line": 148,
                 "pattern": "#\\/(\\w*?)\\/\\.\\.\\/(.*?)>#ims"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-bd2b63b848",
+                "file": "src/Symfony/Bundle/FrameworkBundle/Resources/bin/check-unused-known-tags.php",
+                "line": 22,
+                "pattern": "{private const KNOWN_TAGS = \\[(.+?)\\];}sm"
             },
             {
                 "repo": "wikimedia/mediawiki",
@@ -814,18 +821,11 @@
                 "file": "src/wp-admin/includes/upgrade.php",
                 "line": 3065,
                 "pattern": "|\\((.*)\\)|ms"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-5feaa737e3",
-                "file": "projects/packages/forms/src/contact-form/class-contact-form-plugin.php",
-                "line": 4097,
-                "pattern": "/.*Array\\s\\( (.*)\\)/msx"
             }
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 672,
+        "findings": 658,
         "projects": 85,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
@@ -837,10 +837,17 @@
                 "pattern": "/<\\/body><\\/html>/is"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-50fc7ac237",
+                "file": "src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/Descriptor.php",
+                "line": 156,
+                "pattern": "/\n\\s*/s"
+            },
+            {
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-21dc8c8a8f",
                 "file": "app/Console/Commands/FetchEmails.php",
-                "line": 1156,
+                "line": 1252,
                 "pattern": "/^[\\s]*@fwd/su"
             },
             {
@@ -851,18 +858,11 @@
                 "pattern": "/\\# BEGIN WordPress[\\s\\S]+?# END WordPress/si"
             },
             {
-                "repo": "Automattic/jetpack",
-                "id": "f-259aff7cdb",
-                "file": "projects/packages/seo/src/class-dashboard-data.php",
-                "line": 755,
-                "pattern": "/content=[\"']?([^\"' ]*)[\"' ]/is"
-            },
-            {
-                "repo": "drupal/drupal",
-                "id": "f-9b74913196",
-                "file": "core/modules/locale/src/LocaleJs.php",
-                "line": 455,
-                "pattern": "~(?<!\\\\)['\"]\\s*\\+\\s*['\"]~s"
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-67566128ea",
+                "file": "classes/Tools.php",
+                "line": 1418,
+                "pattern": "/img|br|input|hr|area|base|basefont|col|frame|isindex|link|meta|param/s"
             }
         ]
     },
@@ -886,11 +886,11 @@
                 "pattern": "/^(contactListName=)*(?<ContactListName>[^;]+)(;\\s?topicName=(?<TopicName>.+))?$/ix"
             },
             {
-                "repo": "hyperf/hyperf",
-                "id": "f-ef5334ce66",
-                "file": "src/view-engine/src/Compiler/BladeCompiler.php",
-                "line": 379,
-                "pattern": "/^\\w+(?:::\\w+)?$/x"
+                "repo": "laravel/framework",
+                "id": "f-8111932035",
+                "file": "src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php",
+                "line": 260,
+                "pattern": "/<\\s*x[-:]([\\w\\-:.]*)/mx"
             },
             {
                 "repo": "joomla/joomla-cms",
@@ -909,8 +909,8 @@
         ]
     },
     "regex.lint.group.alwaysEmptyCapture": {
-        "findings": 2,
-        "projects": 2,
+        "findings": 1,
+        "projects": 1,
         "docs": "/reference/rules/capture-that-never-captures-text/",
         "examples": [
             {
@@ -919,13 +919,6 @@
                 "file": "lib/internal/Magento/Framework/DB/Helper.php",
                 "line": 198,
                 "pattern": "/(^|[^a-zA-Z_])^(SELECT)?(SUM|MIN|MAX|AVG|COUNT)\\s*\\(/i"
-            },
-            {
-                "repo": "symfony/symfony",
-                "id": "f-79864928a2",
-                "file": ".agents/skills/pr-merge/scripts/merge.php",
-                "line": 898,
-                "pattern": "/((?<!\\w)@\\w+(\\w*))/"
             }
         ]
     },
@@ -972,8 +965,8 @@
         ]
     },
     "regex.lint.group.redundant": {
-        "findings": 159,
-        "projects": 35,
+        "findings": 119,
+        "projects": 29,
         "docs": "/reference/rules/redundant-non-capturing-group/",
         "examples": [
             {
@@ -1005,11 +998,11 @@
                 "pattern": "/(?:[\\p{L}\\p{M}\\,\\-\\_\\.'’`&\\s\\d]){1,255}+/u"
             },
             {
-                "repo": "Humbug/php-scoper",
-                "id": "f-3be64f15bb",
-                "file": "src/Bridge/Symfony/Patcher/SymfonyPatcher.php",
-                "line": 43,
-                "pattern": "/use (Symfony(\\\\(?:\\\\)?)Component\\\\.+?;)/"
+                "repo": "hyperf/hyperf",
+                "id": "f-48b6a6b8b6",
+                "file": "src/rpn/src/Calculator.php",
+                "line": 93,
+                "pattern": "/((?:[0-9\\.]+)|(?:[\\(\\)\\+\\-\\*\\/])){1}/"
             }
         ]
     },
@@ -1054,18 +1047,18 @@
                 "pattern": "/^Xiph.Org/"
             },
             {
-                "repo": "Automattic/jetpack",
-                "id": "f-d141959ac5",
-                "file": "projects/packages/image-cdn/src/class-image-cdn.php",
-                "line": 694,
-                "pattern": "#^http(s)?://i[\\d]{1}.wp.com#"
-            },
-            {
                 "repo": "PrestaShop/PrestaShop",
                 "id": "f-b00bbde7de",
                 "file": "controllers/admin/AdminTranslationsController.php",
                 "line": 892,
                 "pattern": "/^(.*).tpl$/"
+            },
+            {
+                "repo": "Automattic/jetpack",
+                "id": "f-d141959ac5",
+                "file": "projects/packages/image-cdn/src/class-image-cdn.php",
+                "line": 694,
+                "pattern": "#^http(s)?://i[\\d]{1}.wp.com#"
             }
         ]
     },
@@ -1076,7 +1069,7 @@
         "examples": []
     },
     "regex.lint.overlap.charset": {
-        "findings": 111,
+        "findings": 110,
         "projects": 26,
         "docs": "/reference/rules/overlapping-character-sets/",
         "examples": [
@@ -1091,22 +1084,15 @@
                 "repo": "wikimedia/mediawiki",
                 "id": "f-e55fbcbb7a",
                 "file": "includes/libs/Rdbms/Database/DatabasePostgres.php",
-                "line": 619,
+                "line": 598,
                 "pattern": "/(\\{?\"([^\"\\\\]|\\\\.)*\"|[^,{}]+)+([,}]+)/"
             },
             {
                 "repo": "freescout-help-desk/freescout",
-                "id": "f-7a259bf246",
-                "file": "app/Misc/Helper.php",
-                "line": 2160,
-                "pattern": "/<!--(.|\\s)*?-->/"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-2b5b67d4db",
-                "file": "projects/packages/changelogger/lib/KeepAChangelogParser.php",
-                "line": 76,
-                "pattern": "/^\\[([^]]+)\\]: *(\\S+(?: +(?:\"(?:[^\"]|\\\\.)*\"|'(?:[^']|\\\\.)*'|\\((?:[^()]|\\\\.)*\\)))?)\\s*\\Z/m"
+                "id": "f-69a19bd092",
+                "file": "overrides/webklex/php-imap/src/Connection/Protocols/ImapProtocol.php",
+                "line": 298,
+                "pattern": "%^\\(*\"((.|\\\\|\\\")*?)\" *%"
             },
             {
                 "repo": "PrestaShop/PrestaShop",
@@ -1114,6 +1100,13 @@
                 "file": "src/Adapter/Meta/ShopUrlDataConfiguration.php",
                 "line": 119,
                 "pattern": "#^(?:[~\\-_\\/&\\.\\+]|\\w|%\\d+|\\s)+$#"
+            },
+            {
+                "repo": "Automattic/jetpack",
+                "id": "f-2b5b67d4db",
+                "file": "projects/packages/changelogger/lib/KeepAChangelogParser.php",
+                "line": 76,
+                "pattern": "/^\\[([^]]+)\\]: *(\\S+(?: +(?:\"(?:[^\"]|\\\\.)*\"|'(?:[^']|\\\\.)*'|\\((?:[^()]|\\\\.)*\\)))?)\\s*\\Z/m"
             }
         ]
     },
@@ -1132,8 +1125,8 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 255,
-        "projects": 76,
+        "findings": 162,
+        "projects": 57,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
             {
@@ -1142,6 +1135,13 @@
                 "file": "public/admin/classes/setting/setting/emoticons.php",
                 "line": 195,
                 "pattern": "/^[a-zA-Z]+[a-zA-Z0-9]*$/"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-58d92056f6",
+                "file": "src/Symfony/Component/JsonPath/JsonCrawler.php",
+                "line": 506,
+                "pattern": "/^(\\w+)\\s*\\([^()]*\\)\\s*([<>=!]+.*)?$/"
             },
             {
                 "repo": "wikimedia/mediawiki",
@@ -1158,18 +1158,11 @@
                 "pattern": "/^.+ \\(?([0-9]{1,3},[0-9]{1,3},[0-9]{1,3},[0-9]{1,3},[0-9]+,[0-9]+)\\)?.*$/s"
             },
             {
-                "repo": "Automattic/jetpack",
-                "id": "f-fd5d62029a",
-                "file": "projects/packages/changelogger/lib/KeepAChangelogParser.php",
-                "line": 172,
-                "pattern": "/^## +(\\[?[^] ]+\\]?) - (.+?) *$/"
-            },
-            {
-                "repo": "drupal/drupal",
-                "id": "f-13d8849943",
-                "file": "core/lib/Drupal/Core/Template/Loader/ComponentLoader.php",
-                "line": 31,
-                "pattern": "/^[a-zA-Z][a-zA-Z0-9:_-]*[a-zA-Z0-9]?$/"
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-9bab5db7c6",
+                "file": "classes/Tools.php",
+                "line": 1419,
+                "pattern": "/<[\\w]+[^>]*>/s"
             }
         ]
     },
@@ -1186,18 +1179,18 @@
                 "pattern": "/(?:^\\n?|\\n\\n)*$/"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-885858256b",
+                "file": "src/Symfony/Component/Dotenv/Dotenv.php",
+                "line": 565,
+                "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A"
+            },
+            {
                 "repo": "Automattic/jetpack",
                 "id": "f-1242807bf0",
                 "file": "projects/plugins/jetpack/modules/shortcodes/recipe.php",
                 "line": 508,
                 "pattern": "/(?:^|\\n|\\<p\\>)+(?:[\\-–—]+|\\&#8211;|\\&#8212;|\\*)+\\h+(.*)/mi"
-            },
-            {
-                "repo": "symfony/symfony",
-                "id": "f-885858256b",
-                "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-                "line": 563,
-                "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A"
             },
             {
                 "repo": "TYPO3/typo3",
@@ -1228,6 +1221,13 @@
                 "pattern": "/([ \t\n\\x0D]*)?<!-- BEGIN required -->(\\s|\\S)*<!-- END required -->([ \t\n\\x0D]*)?/iU"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-638c87ea45",
+                "file": "src/Symfony/Component/Console/Input/StringInput.php",
+                "line": 69,
+                "pattern": "/([^\\s\\\\]+?)/A"
+            },
+            {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-ae71f8e124",
                 "file": "includes/Language/Converters/MniConverter.php",
@@ -1247,18 +1247,11 @@
                 "file": "app/code/Magento/Config/Model/Config/Structure/ElementVisibility/ConcealInProduction.php",
                 "line": 90,
                 "pattern": "/(?<group>(?<section>.*?)\\/.*?)\\/.*?/"
-            },
-            {
-                "repo": "nelmio/alice",
-                "id": "f-943d00785d",
-                "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/FunctionTreeTokenizer.php",
-                "line": 47,
-                "pattern": "/(.*?)<((?:.*?:)?(?:\\p{L}|_|[0-9])+?)\\((.*?)/"
             }
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 599,
+        "findings": 592,
         "projects": 94,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
@@ -1270,18 +1263,18 @@
                 "pattern": "/(.*)<(([^\\s:]+|(\"\\s*(?:[^\"\\f\\n\\r\\t\\v\\b\\s]+\\s*)+\"))@\\S+)$/"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-26ccfa54f5",
+                "file": "src/Symfony/Component/AssetMapper/ImportMap/ImportMapVersionChecker.php",
+                "line": 141,
+                "pattern": "/(\\d+\\.\\d+\\.\\d+)-(?!(?:alpha|beta|rc)(?:[.-]?\\d+)*(?![\\w.-]))[\\w.-]+/i"
+            },
+            {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-a7e94acc90",
                 "file": "includes/Parser/BlockLevelPass.php",
                 "line": 372,
                 "pattern": "/^(?:<style\\b[^>]*>.*?<\\/style>\\s*|<link\\b[^>]*>\\s*)+$/iS"
-            },
-            {
-                "repo": "flarum/framework",
-                "id": "f-71320324b8",
-                "file": "extensions/package-manager/src/Api/Controller/CompatController.php",
-                "line": 59,
-                "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#"
             },
             {
                 "repo": "freescout-help-desk/freescout",
@@ -1326,6 +1319,13 @@
                 "pattern": "/^old[oe]{1}/"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-3829465397",
+                "file": "src/Symfony/Component/Intl/Resources/bin/update-data.php",
+                "line": 80,
+                "pattern": "#^release-[0-9]{1,}[.-][0-9]{1}$#"
+            },
+            {
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-2b8c048982",
                 "file": "overrides/league/flysystem/src/Util.php",
@@ -1338,13 +1338,6 @@
                 "file": "src/wp-admin/includes/class-wp-filesystem-base.php",
                 "line": 246,
                 "pattern": "|^([a-z]{1}):|i"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-d141959ac5",
-                "file": "projects/packages/image-cdn/src/class-image-cdn.php",
-                "line": 694,
-                "pattern": "#^http(s)?://i[\\d]{1}.wp.com#"
             },
             {
                 "repo": "PrestaShop/PrestaShop",
@@ -1370,8 +1363,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 142,
-        "projects": 71,
+        "findings": 183,
+        "projects": 80,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {
@@ -1382,6 +1375,13 @@
                 "pattern": "/(.*)<(([^\\s:]+|(\"\\s*(?:[^\"\\f\\n\\r\\t\\v\\b\\s]+\\s*)+\"))@\\S+)$/"
             },
             {
+                "repo": "symfony/symfony",
+                "id": "f-e1a2667e72",
+                "file": "src/Symfony/Component/Console/Helper/Table.php",
+                "line": 674,
+                "pattern": "/^<(\\w+|(\\w+=[\\w,]+;?)*)>.+<\\/(\\w+|(\\w+=\\w+;?)*)?>$/"
+            },
+            {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-a7e94acc90",
                 "file": "includes/Parser/BlockLevelPass.php",
@@ -1389,18 +1389,11 @@
                 "pattern": "/^(?:<style\\b[^>]*>.*?<\\/style>\\s*|<link\\b[^>]*>\\s*)+$/iS"
             },
             {
-                "repo": "flarum/framework",
-                "id": "f-71320324b8",
-                "file": "extensions/package-manager/src/Api/Controller/CompatController.php",
-                "line": 59,
-                "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#"
-            },
-            {
                 "repo": "freescout-help-desk/freescout",
-                "id": "f-7a259bf246",
-                "file": "app/Misc/Helper.php",
-                "line": 2160,
-                "pattern": "/<!--(.|\\s)*?-->/"
+                "id": "f-598a8f3843",
+                "file": "overrides/barryvdh/laravel-translation-manager/src/Manager.php",
+                "line": 412,
+                "pattern": "/(^[a-zA-Z0-9_-]+([.][^\\x01)\\ ]+)+$)/siU"
             },
             {
                 "repo": "WordPress/wordpress-develop",
@@ -1452,11 +1445,11 @@
                 "pattern": "/[aou][^äöy]*$/i"
             },
             {
-                "repo": "flarum/framework",
-                "id": "f-7c3e6be877",
-                "file": "extensions/mentions/src/ConfigureMentions.php",
-                "line": 28,
-                "pattern": "/\\B@[\"“](?<displayname>((?!\"#[a-z]{0,3}[0-9]+).)+)[\"”]#(?<id>[0-9]+)\\b/"
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-0083bc0417",
+                "file": "src/Core/Localization/Currency/PatternTransformer.php",
+                "line": 82,
+                "pattern": "/^¤[  ]+.+/"
             },
             {
                 "repo": "Automattic/jetpack",
@@ -1466,11 +1459,11 @@
                 "pattern": "/(?:^|\\n|\\<p\\>)+(?:[\\-–—]+|\\&#8211;|\\&#8212;|\\*)+\\h+(.*)/mi"
             },
             {
-                "repo": "PrestaShop/PrestaShop",
-                "id": "f-0083bc0417",
-                "file": "src/Core/Localization/Currency/PatternTransformer.php",
-                "line": 82,
-                "pattern": "/^¤[  ]+.+/"
+                "repo": "flarum/framework",
+                "id": "f-7c3e6be877",
+                "file": "extensions/mentions/src/ConfigureMentions.php",
+                "line": 28,
+                "pattern": "/\\B@[\"“](?<displayname>((?!\"#[a-z]{0,3}[0-9]+).)+)[\"”]#(?<id>[0-9]+)\\b/"
             }
         ]
     },

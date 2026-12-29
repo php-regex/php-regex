@@ -1,7 +1,7 @@
 {
     "repo": "voku/simple_html_dom",
     "github": "voku/simple_html_dom",
-    "sha": "cf732c6d939b63901bb11d8237a852d104543e0e",
+    "sha": "bce4e41f552850670697f009cea037e430e96481",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/cf732c6d939b63901bb11d8237a852d104543e0e/src/voku/helper/HtmlDomParser.php#L1323-L1329",
+            "permalink": "https://github.com/voku/simple_html_dom/blob/bce4e41f552850670697f009cea037e430e96481/src/voku/helper/HtmlDomParser.php#L1323-L1329",
             "snippet": [
                 {
                     "number": 1323,
@@ -292,7 +292,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/cf732c6d939b63901bb11d8237a852d104543e0e/src/voku/helper/HtmlDomParser.php#L2206-L2212",
+            "permalink": "https://github.com/voku/simple_html_dom/blob/bce4e41f552850670697f009cea037e430e96481/src/voku/helper/HtmlDomParser.php#L2206-L2212",
             "snippet": [
                 {
                     "number": 2206,
@@ -575,7 +575,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/cf732c6d939b63901bb11d8237a852d104543e0e/src/voku/helper/XmlDomParser.php#L650-L656",
+            "permalink": "https://github.com/voku/simple_html_dom/blob/bce4e41f552850670697f009cea037e430e96481/src/voku/helper/XmlDomParser.php#L650-L656",
             "snippet": [
                 {
                     "number": 650,

@@ -1,7 +1,7 @@
 {
     "repo": "larastan/larastan",
     "github": "larastan/larastan",
-    "sha": "e135aeeef3bd14091597198ce14f0b04915425c1",
+    "sha": "ae23476ed03ebf15137203432ca3d89cb2a9298e",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"[^\\\\\\\\]\" at offset 241 holds redundant elements.",
-                    "hint": "Redundant elements: '\\\\' (duplicate)",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/larastan/larastan/blob/e135aeeef3bd14091597198ce14f0b04915425c1/src/Collectors/UsedTranslationViewCollector.php#L26-L32",
+            "permalink": "https://github.com/larastan/larastan/blob/ae23476ed03ebf15137203432ca3d89cb2a9298e/src/Collectors/UsedTranslationViewCollector.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -141,7 +141,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/larastan/larastan/blob/e135aeeef3bd14091597198ce14f0b04915425c1/src/Collectors/UsedViewInAnotherViewCollector.php#L19-L25",
+            "permalink": "https://github.com/larastan/larastan/blob/ae23476ed03ebf15137203432ca3d89cb2a9298e/src/Collectors/UsedViewInAnotherViewCollector.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

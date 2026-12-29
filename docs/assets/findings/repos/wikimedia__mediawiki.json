@@ -1,7 +1,7 @@
 {
     "repo": "wikimedia/mediawiki",
     "github": "wikimedia/mediawiki",
-    "sha": "a7916a7b1f35a3cae40745e2b692caf9ebff21ad",
+    "sha": "170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Autoload/AutoloadGenerator.php#L157-L163",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Autoload/AutoloadGenerator.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -216,7 +216,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L38-L44",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L38-L44",
             "snippet": [
                 {
                     "number": 38,
@@ -419,7 +419,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L59-L65",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L59-L65",
             "snippet": [
                 {
                     "number": 59,
@@ -594,7 +594,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L67-L73",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -769,7 +769,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/ExternalLinks/LinkFilter.php#L137-L143",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/ExternalLinks/LinkFilter.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -869,7 +869,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Installer/WebInstallerReleaseNotes.php#L16-L22",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Installer/WebInstallerReleaseNotes.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -1036,7 +1036,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/JobQueue/JobRunner.php#L600-L606",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/JobQueue/JobRunner.php#L600-L606",
             "snippet": [
                 {
                     "number": 600,
@@ -1207,7 +1207,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Converters/MniConverter.php#L81-L87",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Language/Converters/MniConverter.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -1350,7 +1350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Language.php#L3060-L3066",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Language/Language.php#L3060-L3066",
             "snippet": [
                 {
                     "number": 3060,
@@ -1605,7 +1605,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Language.php#L3089-L3095",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Language/Language.php#L3089-L3095",
             "snippet": [
                 {
                     "number": 3089,
@@ -1705,7 +1705,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Language.php#L4331-L4337",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Language/Language.php#L4331-L4337",
             "snippet": [
                 {
                     "number": 4331,
@@ -1836,7 +1836,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Languages/LanguageFi.php#L30-L36",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Languages/LanguageFi.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1994,7 +1994,7 @@
                 "limit": 100000
             },
             "subject": "<H1!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!>",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/OutputTransform/Stages/HandleSectionLinks.php#L24-L30",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/OutputTransform/Stages/HandleSectionLinks.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -2355,7 +2355,7 @@
                 "limit": 100000
             },
             "subject": "<STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE>!",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/BlockLevelPass.php#L369-L375",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/BlockLevelPass.php#L369-L375",
             "snippet": [
                 {
                     "number": 369,
@@ -2582,7 +2582,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/CoreParserFunctions.php#L2070-L2076",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/CoreParserFunctions.php#L2070-L2076",
             "snippet": [
                 {
                     "number": 2070,
@@ -2677,7 +2677,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Parser.php#L1775-L1781",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Parser.php#L1775-L1781",
             "snippet": [
                 {
                     "number": 1775,
@@ -2779,7 +2779,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Parser.php#L2218-L2224",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Parser.php#L2218-L2224",
             "snippet": [
                 {
                     "number": 2218,
@@ -2901,7 +2901,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Parser.php#L5741-L5747",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Parser.php#L5741-L5747",
             "snippet": [
                 {
                     "number": 5741,
@@ -2996,7 +2996,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L44-L50",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Sanitizer.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -3110,7 +3110,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L94-L100",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Sanitizer.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -3205,7 +3205,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L572-L578",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Sanitizer.php#L572-L578",
             "snippet": [
                 {
                     "number": 572,
@@ -3360,7 +3360,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L1090-L1096",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Sanitizer.php#L1090-L1096",
             "snippet": [
                 {
                     "number": 1090,
@@ -3540,7 +3540,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L1920-L1926",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Parser/Sanitizer.php#L1920-L1926",
             "snippet": [
                 {
                     "number": 1920,
@@ -3739,7 +3739,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Registration/MissingExtensionException.php#L33-L39",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Registration/MissingExtensionException.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -3921,7 +3921,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Rest/Handler/Helper/ParsoidFormatHelper.php#L100-L106",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Rest/Handler/Helper/ParsoidFormatHelper.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -4016,7 +4016,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Rest/Handler/ParsoidHandler.php#L407-L413",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Rest/Handler/ParsoidHandler.php#L407-L413",
             "snippet": [
                 {
                     "number": 407,
@@ -4234,7 +4234,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Rest/Router.php#L36-L42",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Rest/Router.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -4441,7 +4441,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Search/SearchHighlighter.php#L403-L409",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Search/SearchHighlighter.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -4560,7 +4560,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Search/SearchHighlighter.php#L487-L493",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Search/SearchHighlighter.php#L487-L493",
             "snippet": [
                 {
                     "number": 487,
@@ -4685,7 +4685,7 @@
         {
             "id": "f-fec09b4f6a",
             "file": "includes/Title/Title.php",
-            "line": 2209,
+            "line": 2206,
             "column": 21,
             "pattern": "/^(.*&|)action=([^&]*)(&(.*)|)$/",
             "source": "preg_match()",
@@ -4710,10 +4710,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Title/Title.php#L2206-L2212",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Title/Title.php#L2203-L2209",
             "snippet": [
                 {
-                    "number": 2206,
+                    "number": 2203,
                     "focus": false,
                     "runs": [
                         [
@@ -4723,7 +4723,7 @@
                     ]
                 },
                 {
-                    "number": 2207,
+                    "number": 2204,
                     "focus": false,
                     "runs": [
                         [
@@ -4733,7 +4733,7 @@
                     ]
                 },
                 {
-                    "number": 2208,
+                    "number": 2205,
                     "focus": false,
                     "runs": [
                         [
@@ -4743,7 +4743,7 @@
                     ]
                 },
                 {
-                    "number": 2209,
+                    "number": 2206,
                     "focus": true,
                     "runs": [
                         [
@@ -4861,7 +4861,7 @@
                     ]
                 },
                 {
-                    "number": 2210,
+                    "number": 2207,
                     "focus": false,
                     "runs": [
                         [
@@ -4871,7 +4871,7 @@
                     ]
                 },
                 {
-                    "number": 2211,
+                    "number": 2208,
                     "focus": false,
                     "runs": [
                         [
@@ -4881,7 +4881,7 @@
                     ]
                 },
                 {
-                    "number": 2212,
+                    "number": 2209,
                     "focus": false,
                     "runs": [
                         [
@@ -4913,7 +4913,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Title/TitleValue.php#L187-L193",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Title/TitleValue.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -5069,7 +5069,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L361-L367",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Upload/UploadVerification.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -5285,7 +5285,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L367-L373",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Upload/UploadVerification.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,
@@ -5505,7 +5505,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L373-L379",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Upload/UploadVerification.php#L373-L379",
             "snippet": [
                 {
                     "number": 373,
@@ -5701,7 +5701,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L852-L858",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Upload/UploadVerification.php#L852-L858",
             "snippet": [
                 {
                     "number": 852,
@@ -5865,7 +5865,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L863-L869",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Upload/UploadVerification.php#L863-L869",
             "snippet": [
                 {
                     "number": 863,
@@ -6029,7 +6029,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L903-L909",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/Upload/UploadVerification.php#L903-L909",
             "snippet": [
                 {
                     "number": 903,
@@ -6196,7 +6196,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Leximorph/Handler/Overrides/Grammar/GrammarFi.php#L37-L43",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/libs/Leximorph/Handler/Overrides/Grammar/GrammarFi.php#L37-L43",
             "snippet": [
                 {
                     "number": 37,
@@ -6382,7 +6382,7 @@
                 "limit": 100000
             },
             "subject": " <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\">!",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Mime/XmlTypeCheck.php#L437-L443",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/libs/Mime/XmlTypeCheck.php#L437-L443",
             "snippet": [
                 {
                     "number": 437,
@@ -6459,7 +6459,7 @@
         {
             "id": "f-e55fbcbb7a",
             "file": "includes/libs/Rdbms/Database/DatabasePostgres.php",
-            "line": 619,
+            "line": 598,
             "column": 17,
             "pattern": "/(\\{?\"([^\"\\\\]|\\\\.)*\"|[^,{}]+)+([,}]+)/",
             "source": "preg_match()",
@@ -6499,10 +6499,10 @@
                 "limit": 100000
             },
             "subject": "{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Rdbms/Database/DatabasePostgres.php#L616-L622",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/libs/Rdbms/Database/DatabasePostgres.php#L595-L601",
             "snippet": [
                 {
-                    "number": 616,
+                    "number": 595,
                     "focus": false,
                     "runs": [
                         [
@@ -6512,7 +6512,7 @@
                     ]
                 },
                 {
-                    "number": 617,
+                    "number": 596,
                     "focus": false,
                     "runs": [
                         [
@@ -6522,7 +6522,7 @@
                     ]
                 },
                 {
-                    "number": 618,
+                    "number": 597,
                     "focus": false,
                     "runs": [
                         [
@@ -6532,7 +6532,7 @@
                     ]
                 },
                 {
-                    "number": 619,
+                    "number": 598,
                     "focus": true,
                     "runs": [
                         [
@@ -6662,7 +6662,7 @@
                     ]
                 },
                 {
-                    "number": 620,
+                    "number": 599,
                     "focus": false,
                     "runs": [
                         [
@@ -6672,7 +6672,7 @@
                     ]
                 },
                 {
-                    "number": 621,
+                    "number": 600,
                     "focus": false,
                     "runs": [
                         [
@@ -6682,7 +6682,7 @@
                     ]
                 },
                 {
-                    "number": 622,
+                    "number": 601,
                     "focus": false,
                     "runs": [
                         [
@@ -6714,7 +6714,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Rdbms/Database/Position/MySQLPrimaryPos.php#L267-L273",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/libs/Rdbms/Database/Position/MySQLPrimaryPos.php#L267-L273",
             "snippet": [
                 {
                     "number": 267,
@@ -6941,7 +6941,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Rdbms/Platform/PostgresPlatform.php#L236-L242",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/includes/libs/Rdbms/Platform/PostgresPlatform.php#L236-L242",
             "snippet": [
                 {
                     "number": 236,
@@ -7108,7 +7108,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/maintenance/storage/trackBlobs.php#L116-L122",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/170fb2c02ececd50d8fd21ffdf2bc099bc9b98f7/maintenance/storage/trackBlobs.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,

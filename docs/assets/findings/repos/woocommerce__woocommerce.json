@@ -1,7 +1,7 @@
 {
     "repo": "woocommerce/woocommerce",
     "github": "woocommerce/woocommerce",
-    "sha": "deb975c15a41eb145dc977dc085afb3476d64f15",
+    "sha": "7fe2f2f0f4c56fc197aa65952da8a3418f4752f8",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/.github/workflows/scripts/post-request-shared.php#L116-L122",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/.github/workflows/scripts/post-request-shared.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,
@@ -189,7 +189,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/blueprint/src/Importers/ImportRunSql.php#L218-L224",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/blueprint/src/Importers/ImportRunSql.php#L218-L224",
             "snippet": [
                 {
                     "number": 218,
@@ -284,7 +284,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/blueprint/src/Importers/ImportRunSql.php#L220-L226",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/blueprint/src/Importers/ImportRunSql.php#L220-L226",
             "snippet": [
                 {
                     "number": 220,
@@ -384,7 +384,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
             "snippet": [
                 {
                     "number": 247,
@@ -506,8 +506,15 @@
             "pattern": "~(?:\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|'[^'\\\\]*+(?:\\\\.[^'\\\\]*+)*+'|/\\*.*?\\*/|\\\\.)(*SKIP)(*F)|:where\\((?<inner>(?:[^()\"'\\\\]+|\\\\.|\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|'[^'\\\\]*+(?:\\\\.[^'\\\\]*+)*+'|\\((?&inner)\\))*)\\)~is",
             "source": "preg_match()",
             "location": "via $pattern",
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \":WHERE(\" . \"!\" x n . \"\\\")\" Replayed on PCRE2 10.50: preg_match fails from length 23 (backtrack_limit 100000, JIT off). The risky part is: (?:[^()\"'\\\\]+|\\\\.|\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|'[^'\\\\]*+(?:\\\\.[^'\\\\]*+)*+'|\\((?&inner)\\))* Hotspot offsets: 102-191 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -517,9 +524,17 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/ContentRenderer/class-css-selector-normalizer.php#L99-L105",
+            "witness": {
+                "prefix": ":WHERE(",
+                "pump": "!",
+                "suffix": "\\\")",
+                "n": 56,
+                "length": 23,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": ":WHERE(!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\")",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/ContentRenderer/class-css-selector-normalizer.php#L99-L105",
             "snippet": [
                 {
                     "number": 99,
@@ -626,7 +641,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L150-L156",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -773,7 +788,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L157-L163",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -924,7 +939,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L169-L175",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L169-L175",
             "snippet": [
                 {
                     "number": 169,
@@ -1071,7 +1086,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L176-L182",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -1210,7 +1225,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L361-L367",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -1357,7 +1372,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L369-L375",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L369-L375",
             "snippet": [
                 {
                     "number": 369,
@@ -1500,7 +1515,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L641-L647",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L641-L647",
             "snippet": [
                 {
                     "number": 641,
@@ -1635,7 +1650,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L645-L651",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L645-L651",
             "snippet": [
                 {
                     "number": 645,
@@ -1738,209 +1753,6 @@
             ]
         },
         {
-            "id": "f-7fd02bba28",
-            "file": "packages/php/email-editor/src/Engine/class-theme-controller.php",
-            "line": 336,
-            "column": 14,
-            "pattern": "/clamp\\([^,]+,\\s*[^,]+,\\s*([^)]+)\\)/",
-            "source": "preg_replace()",
-            "location": "via $pattern",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 13 and \"[^,]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Engine/class-theme-controller.php#L333-L339",
-            "snippet": [
-                {
-                    "number": 333,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$result = $css_presets . $css_blocks . $css_elements;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 334,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Because font-size can by defined by the clamp() function that is not supported in the e-mail clients, we need to replace it to the value.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 335,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Regular expression to match clamp() function and capture its max value.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 336,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t$pattern = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "clamp\\(",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ",",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ",",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ",",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ",",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\)",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 337,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Replace clamp() with its maximum value.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 338,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$result = (string) preg_replace( $pattern, '$1', $result );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 339,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\treturn $result;",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-c67e0f912d",
             "file": "packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php",
             "line": 39,
@@ -1961,7 +1773,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L36-L42",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -2176,7 +1988,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L72-L78",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -2391,7 +2203,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L116-L122",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,
@@ -2574,337 +2386,6 @@
             ]
         },
         {
-            "id": "f-871f714a9e",
-            "file": "packages/php/email-editor/src/Integrations/Utils/class-html-processing-helper.php",
-            "line": 746,
-            "column": 20,
-            "pattern": "/(?<![a-zA-Z0-9.-])https?:\\/\\/[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}[a-zA-Z0-9\\/?=&%_.~+#-]*(?![a-zA-Z0-9._~+#-])/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[a-zA-Z]{2,}\" at offset 45 and \"[a-zA-Z0-9\\/?=&%_.~+#-]*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/src/Integrations/Utils/class-html-processing-helper.php#L743-L749",
-            "snippet": [
-                {
-                    "number": 743,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t * @return string Extracted URL or empty string if not found.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 744,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 745,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\tpublic static function extract_url_from_text( string $text ): string {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 746,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tif ( preg_match( ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?<!",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9.-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "https",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":\\/\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9.-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{2,}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\/?=&%_.~+#-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?!",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9._~+#-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $text, $matches ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 747,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\treturn $matches[0];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 748,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 749,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-2e72feacac",
             "file": "packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php",
             "line": 158,
@@ -2930,7 +2411,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -3105,7 +2586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -3240,7 +2721,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -3375,7 +2856,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -3507,7 +2988,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/woocommerce-analytics/src/class-pixel-builder.php#L41-L47",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/packages/php/woocommerce-analytics/src/class-pixel-builder.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -3722,7 +3203,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/admin/class-wc-admin-marketplace-promotions.php#L710-L716",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/admin/class-wc-admin-marketplace-promotions.php#L710-L716",
             "snippet": [
                 {
                     "number": 710,
@@ -3877,157 +3358,6 @@
             ]
         },
         {
-            "id": "f-b641673eb1",
-            "file": "plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php",
-            "line": 35,
-            "column": 24,
-            "pattern": "/@import\\s+[^;]+;?/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s+\" at offset 7 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L32-L38",
-            "snippet": [
-                {
-                    "number": 32,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 33,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 34,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Remove potentially harmful constructs.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 35,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t$css = preg_replace( ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "@import",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $css );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 36,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 37,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Block all data URIs.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 38,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$css = preg_replace( '/url\\s*\\(\\s*([\\'\"]?)data:/i', 'url($1invalid:', $css );",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-11c1c2b37c",
             "file": "plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php",
             "line": 49,
@@ -4053,7 +3383,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -4128,221 +3458,6 @@
             ]
         },
         {
-            "id": "f-55403177fe",
-            "file": "plugins/woocommerce/includes/class-wc-download-handler.php",
-            "line": 657,
-            "column": 21,
-            "pattern": "/filename\\*\\s*=\\s*[^']*'[^']*'(?<encoded_value>[^;]+)/i",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 14 and \"[^']*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/class-wc-download-handler.php#L654-L660",
-            "snippet": [
-                {
-                    "number": 654,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tif ( isset( $headers['content-disposition'] ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 655,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t// The RFC 5987 encoded `filename*` parameter takes precedence over the plain `filename` one.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 656,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t// Matches e.g. `filename*=UTF-8''My%20Report.pdf`: a charset, a language tag between the quotes, then the percent-encoded value.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 657,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\tif ( preg_match( ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "filename\\*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?<",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "encoded_value",
-                            "pg-snippet-pattern pg-tok-identifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $headers['content-disposition'], $matches ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 658,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$remote_filename = rawurldecode( trim( $matches['encoded_value'], \" \\t\\\"\" ) );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 659,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t} elseif ( preg_match( '/filename\\s*=\\s*(?:\"(?<quoted_value>[^\"]*)\"|(?<bare_value>[^;]+))/i', $headers['content-disposition'], $matches ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 660,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t// Matches `filename=\"My Report.pdf\"` (quoted) or `filename=report.pdf` (bare token, terminated by `;`).",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-9802ea4d3d",
             "file": "plugins/woocommerce/includes/class-wc-product-download.php",
             "line": 357,
@@ -4368,7 +3483,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -4536,7 +3651,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/emails/class-wc-email.php#L199-L205",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/emails/class-wc-email.php#L199-L205",
             "snippet": [
                 {
                     "number": 199,
@@ -4692,7 +3807,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/import/class-wc-product-csv-importer.php#L1021-L1027",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/import/class-wc-product-csv-importer.php#L1021-L1027",
             "snippet": [
                 {
                     "number": 1021,
@@ -4980,7 +4095,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -5120,7 +4235,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/includes/tracks/class-wc-tracks-event.php#L18-L24",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/includes/tracks/class-wc-tracks-event.php#L18-L24",
             "snippet": [
                 {
                     "number": 18,
@@ -5340,7 +4455,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -5515,7 +4630,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -5650,7 +4765,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -5785,7 +4900,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/lib/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -5938,7 +5053,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Admin/Features/Fulfillments/Providers/USPSShippingProvider.php#L107-L113",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Admin/Features/Fulfillments/Providers/USPSShippingProvider.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -6145,7 +5260,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/AbstractBlock.php#L305-L311",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/AbstractBlock.php#L305-L311",
             "snippet": [
                 {
                     "number": 305,
@@ -6269,7 +5384,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L151-L157",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L151-L157",
             "snippet": [
                 {
                     "number": 151,
@@ -6437,7 +5552,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L175-L181",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -6653,7 +5768,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L193-L199",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -6821,7 +5936,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L194-L200",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L194-L200",
             "snippet": [
                 {
                     "number": 194,
@@ -6996,7 +6111,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -7140,7 +6255,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L245-L251",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L245-L251",
             "snippet": [
                 {
                     "number": 245,
@@ -7356,7 +6471,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L286-L292",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L286-L292",
             "snippet": [
                 {
                     "number": 286,
@@ -7524,7 +6639,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L287-L293",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -7692,7 +6807,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L298-L304",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L298-L304",
             "snippet": [
                 {
                     "number": 298,
@@ -7860,7 +6975,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L302-L308",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L302-L308",
             "snippet": [
                 {
                     "number": 302,
@@ -8028,7 +7143,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L310-L316",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L310-L316",
             "snippet": [
                 {
                     "number": 310,
@@ -8196,7 +7311,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L314-L320",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L314-L320",
             "snippet": [
                 {
                     "number": 314,
@@ -8371,7 +7486,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -8510,7 +7625,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/Patterns/PatternRegistry.php#L7-L13",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/Patterns/PatternRegistry.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -8670,7 +7785,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -8830,7 +7945,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -8985,7 +8100,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/Admin/OrderMilestoneEasterEgg.php#L441-L447",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Internal/Admin/OrderMilestoneEasterEgg.php#L441-L447",
             "snippet": [
                 {
                     "number": 441,
@@ -9159,7 +8274,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/AgentReadiness/JsonLd.php#L22-L28",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/Internal/AgentReadiness/JsonLd.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -9526,1119 +8641,6 @@
             ]
         },
         {
-            "id": "f-ada5864f44",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 73,
-            "column": 78,
-            "pattern": "/text-align\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 14 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L70-L76",
-            "snippet": [
-                {
-                    "number": 70,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// which overrides the alignment set in the editor.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 71,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$css = (string) preg_replace_callback(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 72,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t'/(^|[{}])(\\s*h[1-6]\\s*\\{)([^}]*)/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 73,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\tfn( array $matches ): string => $matches[1] . $matches[2] . preg_replace( ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "text-align",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $matches[3] ),",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 74,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$css",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 75,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 76,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-5f87355ba5",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 81,
-            "column": 5,
-            "pattern": "/color\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 9 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L78-L84",
-            "snippet": [
-                {
-                    "number": 78,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// The email editor theme.json controls all typography; WC CSS would override it.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 79,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\treturn (string) preg_replace(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 80,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tarray(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 81,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "color",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 82,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-family\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-size\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-weight\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-1350c868fb",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 82,
-            "column": 5,
-            "pattern": "/font-family\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 15 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L79-L85",
-            "snippet": [
-                {
-                    "number": 79,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\treturn (string) preg_replace(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 80,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tarray(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 81,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/color\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 82,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "font-family",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-size\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-weight\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 85,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/line-height\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-a764ea2780",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 83,
-            "column": 5,
-            "pattern": "/font-size\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 13 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L80-L86",
-            "snippet": [
-                {
-                    "number": 80,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tarray(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 81,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/color\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 82,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-family\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 83,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "font-size",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-weight\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 85,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/line-height\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 86,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/letter-spacing\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-fe578480f9",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 84,
-            "column": 5,
-            "pattern": "/font-weight\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 15 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L81-L87",
-            "snippet": [
-                {
-                    "number": 81,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/color\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 82,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-family\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-size\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "font-weight",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 85,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/line-height\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 86,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/letter-spacing\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 87,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t),",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-fd9255fa7c",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 85,
-            "column": 5,
-            "pattern": "/line-height\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 15 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L82-L88",
-            "snippet": [
-                {
-                    "number": 82,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-family\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-size\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-weight\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 85,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "line-height",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 86,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/letter-spacing\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 87,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t),",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 88,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t'',",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-fe28c21fde",
-            "file": "plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php",
-            "line": 86,
-            "column": 5,
-            "pattern": "/letter-spacing\\s*:\\s*[^;]+;/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" at offset 18 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L83-L89",
-            "snippet": [
-                {
-                    "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-size\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/font-weight\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 85,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t'/line-height\\s*:\\s*[^;]+;/',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 86,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "letter-spacing",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 87,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t),",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 88,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t'',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 89,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$css",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-ed58368f70",
             "file": "plugins/woocommerce/src/StoreApi/Authentication.php",
             "line": 460,
@@ -10664,7 +8666,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",
             "snippet": [
                 {
                     "number": 457,
@@ -10815,7 +8817,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/tools/monorepo/check-changelogger-use.php#L86-L92",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/7fe2f2f0f4c56fc197aa65952da8a3418f4752f8/tools/monorepo/check-changelogger-use.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,

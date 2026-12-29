@@ -1,7 +1,7 @@
 {
     "repo": "php-debugger/php-debugger",
     "github": "php-debugger/php-debugger",
-    "sha": "c042de7b2c55e87b6eaada65012a444ee59311cc",
+    "sha": "6947bfe89dd8be0917f8e6f78fbd3954e01c7482",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -22,14 +22,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 33 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/php-debugger/php-debugger/blob/c042de7b2c55e87b6eaada65012a444ee59311cc/run-xdebug-tests.php#L3703-L3709",
+            "permalink": "https://github.com/php-debugger/php-debugger/blob/6947bfe89dd8be0917f8e6f78fbd3954e01c7482/run-xdebug-tests.php#L3703-L3709",
             "snippet": [
                 {
                     "number": 3703,

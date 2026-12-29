@@ -1345,7 +1345,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1371 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1359,7 +1359,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1484 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1401,7 +1401,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1919 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1858,8 +1858,15 @@
             "pattern": "/@(phan-var(?:-force)?)\\b\\s*(((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*)\\s*&?\\$([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)/",
             "source": "preg_match_all()",
             "location": "via self::PHAN_VAR_REGEX",
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"@phan-var\\x7F\" . \" &A{ }\" x n . \"!\\$\" Replayed on PCRE2 10.50: preg_match fails from length 78 (backtrack_limit 100000, JIT off). The risky part is: (\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))* Hotspot offsets: 1334-2653 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -1969,7 +1976,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1349 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1983,7 +1990,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1462 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2025,7 +2032,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1897 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2281,7 +2288,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1379 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2295,7 +2302,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1492 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2337,7 +2344,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1927 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2586,7 +2593,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1385 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2600,7 +2607,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1498 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2642,7 +2649,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1931 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2891,7 +2898,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1396 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2905,7 +2912,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1509 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2947,7 +2954,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1942 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3098,7 +3105,7 @@
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
                     "message": "Inline flag '-i' in \"(?-i:numeric)\" at offset 182 overrides a flag set globally.",
-                    "hint": "The 'i' modifier after the closing delimiter sets the flag for the whole pattern, and '-i' turns it off here: drop the modifier and set 'i' only on the groups that need it, as \"(?i:...)\".",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 }
             ],
@@ -3291,7 +3298,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1384 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3305,7 +3312,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1497 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3347,7 +3354,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1932 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3603,7 +3610,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1479 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3617,14 +3624,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1531 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1592 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3666,7 +3673,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 2027 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3834,7 +3841,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4129 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3848,14 +3855,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4181 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4242 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3897,7 +3904,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4677 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -5955,106 +5962,6 @@
             ]
         },
         {
-            "id": "f-c4f064d157",
-            "file": "src/Phan/Library/ConversionSpec.php",
-            "line": 77,
-            "column": 40,
-            "pattern": "/%%|%(\\d+\\$)?((?:[-+0 ]|'(?s:.))*)(\\*(?:\\d+\\$)?|\\d*)(\\.(?:\\*(?:\\d+\\$)?|\\d*))?(?:l)?([bcdeEfFgGhHosuxX])/",
-            "source": "preg_match_all()",
-            "location": "via self::FORMAT_STRING_REGEX",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:l)\" at offset 76; it can be removed without changing behavior.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/%%|%(\\d+\\$)?((?:[-+0 ]|'(?s:.))*)(\\*(?:\\d+\\$)?|\\d*)(\\.(?:\\*(?:\\d+\\$)?|\\d*))?l?([bcdeEfFgGhHosuxX])/",
-                "changes": [
-                    "Removed a group that changes nothing."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Library/ConversionSpec.php#L74-L80",
-            "snippet": [
-                {
-                    "number": 74,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        . '([bcdeEfFgGhHosuxX])';  // A type specifier",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 75,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 76,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 77,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    public const FORMAT_STRING_REGEX = '/%%|' . self::FORMAT_STRING_INNER_REGEX_PART . '/';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 78,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 79,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /**",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 80,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * Compute the number of additional arguments expected when sprintf is called",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-393d203f80",
             "file": "src/Phan/Library/RegexKeyExtractor.php",
             "line": 559,
@@ -6295,6 +6202,13 @@
             "location": null,
             "level": "warn",
             "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"@USE A{\" . \" \" x n . \"!e\" The risky part is: \\s* Hotspot offsets: 913-916 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -6583,7 +6497,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1321 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -6597,7 +6511,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1434 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -6639,7 +6553,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1869 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -6770,157 +6684,6 @@
                     "runs": [
                         [
                             "            $result[] = UnionType::fromStringInContext($part, new Context(), Type::FROM_PHPDOC);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-d45e794c3a",
-            "file": "tool/validate_stubs.php",
-            "line": 93,
-            "column": 42,
-            "pattern": "/@template\\s+\\w+.*$/m",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\w+\" at offset 12 and \".*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/tool/validate_stubs.php#L90-L96",
-            "snippet": [
-                {
-                    "number": 90,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    $generated = file_get_contents($generated_file);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 91,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 92,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    // Remove template annotations for comparison (we'll preserve them manually)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 93,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    $current_no_templates = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "@template",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "m",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $current);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 94,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    $current_no_templates = preg_replace('/@implements\\s+\\w+<.*?>$/m', '', $current_no_templates);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 95,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    $current_no_templates = preg_replace('/@param\\s+T\\w+\\s+/m', '@param mixed ', $current_no_templates);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 96,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    $current_no_templates = preg_replace('/@return\\s+T\\w+\\s*/m', '@return mixed', $current_no_templates);",
                             ""
                         ]
                     ]

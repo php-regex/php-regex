@@ -1,7 +1,7 @@
 {
     "repo": "barryvdh/laravel-ide-helper",
     "github": "barryvdh/laravel-ide-helper",
-    "sha": "be4a51110926221ebf0cf0605ae518238f31e028",
+    "sha": "9c28d70edda55a28a61fd237cf06f04dcae4acaf",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-4d1a7974b7",
             "file": "src/Console/ModelsCommand.php",
-            "line": 1276,
+            "line": 1343,
             "column": 36,
             "pattern": "/((?:#\\[.+?\\]\\s*)+)$/s",
             "source": "preg_match()",
@@ -51,10 +51,10 @@
                 "limit": 100000
             },
             "subject": "#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]!",
-            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/be4a51110926221ebf0cf0605ae518238f31e028/src/Console/ModelsCommand.php#L1273-L1279",
+            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/9c28d70edda55a28a61fd237cf06f04dcae4acaf/src/Console/ModelsCommand.php#L1340-L1346",
             "snippet": [
                 {
-                    "number": 1273,
+                    "number": 1340,
                     "focus": false,
                     "runs": [
                         [
@@ -64,7 +64,7 @@
                     ]
                 },
                 {
-                    "number": 1274,
+                    "number": 1341,
                     "focus": false,
                     "runs": [
                         [
@@ -74,7 +74,7 @@
                     ]
                 },
                 {
-                    "number": 1275,
+                    "number": 1342,
                     "focus": false,
                     "runs": [
                         [
@@ -84,7 +84,7 @@
                     ]
                 },
                 {
-                    "number": 1276,
+                    "number": 1343,
                     "focus": true,
                     "runs": [
                         [
@@ -166,7 +166,7 @@
                     ]
                 },
                 {
-                    "number": 1277,
+                    "number": 1344,
                     "focus": false,
                     "runs": [
                         [
@@ -176,7 +176,7 @@
                     ]
                 },
                 {
-                    "number": 1278,
+                    "number": 1345,
                     "focus": false,
                     "runs": [
                         [
@@ -186,7 +186,7 @@
                     ]
                 },
                 {
-                    "number": 1279,
+                    "number": 1346,
                     "focus": false,
                     "runs": [
                         [
@@ -200,7 +200,7 @@
         {
             "id": "f-a4adf6ea7a",
             "file": "src/Console/ModelsCommand.php",
-            "line": 1858,
+            "line": 2096,
             "column": 13,
             "pattern": "/@param ((?:(?:[\\w?|\\\\<>])+(?:\\[])?)+)/",
             "source": "preg_match()",
@@ -223,10 +223,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/be4a51110926221ebf0cf0605ae518238f31e028/src/Console/ModelsCommand.php#L1855-L1861",
+            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/9c28d70edda55a28a61fd237cf06f04dcae4acaf/src/Console/ModelsCommand.php#L2093-L2099",
             "snippet": [
                 {
-                    "number": 1855,
+                    "number": 2093,
                     "focus": false,
                     "runs": [
                         [
@@ -236,7 +236,7 @@
                     ]
                 },
                 {
-                    "number": 1856,
+                    "number": 2094,
                     "focus": false,
                     "runs": [
                         [
@@ -246,7 +246,7 @@
                     ]
                 },
                 {
-                    "number": 1857,
+                    "number": 2095,
                     "focus": false,
                     "runs": [
                         [
@@ -256,7 +256,7 @@
                     ]
                 },
                 {
-                    "number": 1858,
+                    "number": 2096,
                     "focus": true,
                     "runs": [
                         [
@@ -346,7 +346,7 @@
                     ]
                 },
                 {
-                    "number": 1859,
+                    "number": 2097,
                     "focus": false,
                     "runs": [
                         [
@@ -356,7 +356,7 @@
                     ]
                 },
                 {
-                    "number": 1860,
+                    "number": 2098,
                     "focus": false,
                     "runs": [
                         [
@@ -366,138 +366,11 @@
                     ]
                 },
                 {
-                    "number": 1861,
+                    "number": 2099,
                     "focus": false,
                     "runs": [
                         [
                             "        );",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-6a12cd1231",
-            "file": "src/Parsers/PhpDocReturnTypeParser.php",
-            "line": 63,
-            "column": 33,
-            "pattern": "/[A-z]/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" at offset 1 includes non-letters between \"A\" and \"z\" in ASCII order.",
-                    "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
-                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/be4a51110926221ebf0cf0605ae518238f31e028/src/Parsers/PhpDocReturnTypeParser.php#L60-L66",
-            "snippet": [
-                {
-                    "number": 60,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $result = '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 61,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 62,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        foreach (str_split($template) as $char) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 63,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            $match = preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $char);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 64,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 65,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            if (!$match) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 66,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $type = $this->namespaceAliases[$type] ?? $type;",
                             ""
                         ]
                     ]

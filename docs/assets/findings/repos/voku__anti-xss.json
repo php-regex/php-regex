@@ -1,7 +1,7 @@
 {
     "repo": "voku/anti-xss",
     "github": "voku/anti-xss",
-    "sha": "379c4d4b093bbfbfa78779349cca62a25a2f8a0e",
+    "sha": "1410cad9aaf018e86b3734d0cbdf70d9b4432c55",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/379c4d4b093bbfbfa78779349cca62a25a2f8a0e/src/voku/helper/AntiXSS.php#L2346-L2352",
+            "permalink": "https://github.com/voku/anti-xss/blob/1410cad9aaf018e86b3734d0cbdf70d9b4432c55/src/voku/helper/AntiXSS.php#L2346-L2352",
             "snippet": [
                 {
                     "number": 2346,
@@ -117,28 +117,28 @@
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
                     "message": "Quantifier \"+\" in \"[^\\p{L}@]+\" at offset 95 is lazy under the U flag and is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
                     "message": "Quantifier \"*\" in \".*\" at offset 106 is lazy under the U flag and is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
                     "message": "Quantifier \"?\" in \"(?:%3E|¾|>)?\" at offset 108 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/379c4d4b093bbfbfa78779349cca62a25a2f8a0e/src/voku/helper/AntiXSS.php#L3578-L3584",
+            "permalink": "https://github.com/voku/anti-xss/blob/1410cad9aaf018e86b3734d0cbdf70d9b4432c55/src/voku/helper/AntiXSS.php#L3578-L3584",
             "snippet": [
                 {
                     "number": 3578,
@@ -456,28 +456,16 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?=[^\\p{L}]|$|)\" has an empty alternative at offset 115.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": {
-                "optimized": "#<!\\[[^>]*+>(*SKIP)(*FAIL)|<(?![\\t\\n\\f\\r ]|!--)((?<start>/*\\s*)((?<tagName>[\\p{L}:][\\p{L}\\p{N}:._-]*+)(?=[^\\p{L}]|$|)|.+)[^\\s\"'\\p{L}>/=]*[^>]*)(?<closeTag>>)?#usS",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/379c4d4b093bbfbfa78779349cca62a25a2f8a0e/src/voku/helper/AntiXSS.php#L4558-L4564",
+            "permalink": "https://github.com/voku/anti-xss/blob/1410cad9aaf018e86b3734d0cbdf70d9b4432c55/src/voku/helper/AntiXSS.php#L4558-L4564",
             "snippet": [
                 {
                     "number": 4558,

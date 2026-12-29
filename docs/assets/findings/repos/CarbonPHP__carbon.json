@@ -1,7 +1,7 @@
 {
     "repo": "CarbonPHP/carbon",
     "github": "CarbonPHP/carbon",
-    "sha": "34010a22ab90e7d8d909d96562591994fbc0d523",
+    "sha": "e22a4b0bc8af6a60fc747d4807087174e4775e59",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L44-L50",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -218,7 +218,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L764-L770",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L764-L770",
             "snippet": [
                 {
                     "number": 764,
@@ -402,7 +402,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L883-L889",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L883-L889",
             "snippet": [
                 {
                     "number": 883,
@@ -586,7 +586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L901-L907",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L901-L907",
             "snippet": [
                 {
                     "number": 901,
@@ -738,210 +738,6 @@
                     "runs": [
                         [
                             "        1,",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-20b5ba7b74",
-            "file": "src/Carbon/CarbonInterval.php",
-            "line": 1011,
-            "column": 20,
-            "pattern": "/(-?\\d+(?:\\.\\d+)?)\\h*([^\\d\\h]*)/i",
-            "source": "preg_match_all()",
-            "location": "via $pattern",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/(-?\\d+(?:\\.\\d+)?)\\h*([^\\d\\h]*)/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/src/Carbon/CarbonInterval.php#L1008-L1014",
-            "snippet": [
-                {
-                    "number": 1008,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $milliseconds = 0;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1009,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $microseconds = 0;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1010,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1011,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $pattern = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\h",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\d\\h",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1012,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        preg_match_all($pattern, $intervalDefinition, $parts, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1013,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1014,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // Fractions push extra parts on the list while it is being read, so iterate by",
                             ""
                         ]
                     ]

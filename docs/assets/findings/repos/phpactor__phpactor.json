@@ -300,7 +300,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 10 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

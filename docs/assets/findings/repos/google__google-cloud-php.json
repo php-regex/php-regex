@@ -1,7 +1,7 @@
 {
     "repo": "google/google-cloud-php",
     "github": "googleapis/google-cloud-php",
-    "sha": "c5b62ed8cd0e596c3b41c702f77fceb03713e252",
+    "sha": "9f2b650e120640c5e83c8ee53be03f132fa3dcd9",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/googleapis/google-cloud-php/blob/c5b62ed8cd0e596c3b41c702f77fceb03713e252/dev/src/Command/ComponentUpdateReadmeSampleCommand.php#L85-L91",
+            "permalink": "https://github.com/googleapis/google-cloud-php/blob/9f2b650e120640c5e83c8ee53be03f132fa3dcd9/dev/src/Command/ComponentUpdateReadmeSampleCommand.php#L85-L91",
             "snippet": [
                 {
                     "number": 85,
@@ -205,7 +205,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/googleapis/google-cloud-php/blob/c5b62ed8cd0e596c3b41c702f77fceb03713e252/dev/src/ComponentPackage.php#L27-L33",
+            "permalink": "https://github.com/googleapis/google-cloud-php/blob/9f2b650e120640c5e83c8ee53be03f132fa3dcd9/dev/src/ComponentPackage.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -282,7 +282,7 @@
         {
             "id": "f-e1489600aa",
             "file": "dev/src/ComponentPackage.php",
-            "line": 215,
+            "line": 216,
             "column": 52,
             "pattern": "/^{(.|\\n)*?(^})/m",
             "source": "preg_match()",
@@ -300,10 +300,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/googleapis/google-cloud-php/blob/c5b62ed8cd0e596c3b41c702f77fceb03713e252/dev/src/ComponentPackage.php#L212-L218",
+            "permalink": "https://github.com/googleapis/google-cloud-php/blob/9f2b650e120640c5e83c8ee53be03f132fa3dcd9/dev/src/ComponentPackage.php#L213-L219",
             "snippet": [
                 {
-                    "number": 212,
+                    "number": 213,
                     "focus": false,
                     "runs": [
                         [
@@ -313,7 +313,7 @@
                     ]
                 },
                 {
-                    "number": 213,
+                    "number": 214,
                     "focus": false,
                     "runs": [
                         [
@@ -323,7 +323,7 @@
                     ]
                 },
                 {
-                    "number": 214,
+                    "number": 215,
                     "focus": false,
                     "runs": [
                         [
@@ -333,7 +333,7 @@
                     ]
                 },
                 {
-                    "number": 215,
+                    "number": 216,
                     "focus": true,
                     "runs": [
                         [
@@ -411,7 +411,7 @@
                     ]
                 },
                 {
-                    "number": 216,
+                    "number": 217,
                     "focus": false,
                     "runs": [
                         [
@@ -421,7 +421,7 @@
                     ]
                 },
                 {
-                    "number": 217,
+                    "number": 218,
                     "focus": false,
                     "runs": [
                         [
@@ -431,7 +431,7 @@
                     ]
                 },
                 {
-                    "number": 218,
+                    "number": 219,
                     "focus": false,
                     "runs": [
                         [
@@ -468,7 +468,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/googleapis/google-cloud-php/blob/c5b62ed8cd0e596c3b41c702f77fceb03713e252/dev/src/DocFx/Node/DocblockTrait.php#L83-L89",
+            "permalink": "https://github.com/googleapis/google-cloud-php/blob/9f2b650e120640c5e83c8ee53be03f132fa3dcd9/dev/src/DocFx/Node/DocblockTrait.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -600,14 +600,14 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
                     "message": "Alternation \".|\\n\" at offset 20 is an anti-pattern for matching any character including newlines.",
-                    "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/googleapis/google-cloud-php/blob/c5b62ed8cd0e596c3b41c702f77fceb03713e252/dev/src/DocFx/Node/FencedCodeBlockTrait.php#L29-L35",
+            "permalink": "https://github.com/googleapis/google-cloud-php/blob/9f2b650e120640c5e83c8ee53be03f132fa3dcd9/dev/src/DocFx/Node/FencedCodeBlockTrait.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -852,7 +852,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/googleapis/google-cloud-php/blob/c5b62ed8cd0e596c3b41c702f77fceb03713e252/dev/src/NewComponent.php#L193-L199",
+            "permalink": "https://github.com/googleapis/google-cloud-php/blob/9f2b650e120640c5e83c8ee53be03f132fa3dcd9/dev/src/NewComponent.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,

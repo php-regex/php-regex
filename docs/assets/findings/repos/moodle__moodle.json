@@ -2315,28 +2315,28 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\f\" at offset 26 is covered by \"\\v\".",
-                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 28 is covered by \"\\v\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 30 is covered by \"\\v\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 32 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2591,28 +2591,28 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\f\" at offset 21 is covered by \"\\v\".",
-                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 23 is covered by \"\\v\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 25 is covered by \"\\v\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 27 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -5077,121 +5077,6 @@
             ]
         },
         {
-            "id": "f-081fa5a64b",
-            "file": "public/filter/emailprotect/classes/text_filter.php",
-            "line": 45,
-            "column": 20,
-            "pattern": "/(^|\\s+|>)((?:[\\w\\.\\-])+\\@(?:(?:[a-zA-Z\\d\\-])+\\.)+(?:[a-zA-Z\\d]{2,4}))($|\\s+|\\.\\s+|\\.$|<)/i",
-            "source": "preg_replace_callback()",
-            "location": "via $pattern",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[\\w\\.\\-])\" at offset 10; it can be removed without changing behavior.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[a-zA-Z\\d\\-])\" at offset 28; it can be removed without changing behavior.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/(^|\\s+|>)([\\w.-]+@(?:[a-zA-Z\\d-]+\\.)+(?:[a-zA-Z\\d]{2,4}))($|\\s+|\\.\\s+|\\.$|<)/",
-                "changes": [
-                    "Removed a group that changes nothing.",
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/filter/emailprotect/classes/text_filter.php#L42-L48",
-            "snippet": [
-                {
-                    "number": 42,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $text = preg_replace_callback($pattern, [self::class, 'alter_mailto'], $text);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 43,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 44,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // Pattern to find any other email address in the text.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 45,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $pattern = '/(^|\\s+|>)' . $emailregex . '($|\\s+|\\.\\s+|\\.$|<)/i';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 46,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $text = preg_replace_callback($pattern, [self::class, 'alter_email'], $text);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 47,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 48,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        return $text;",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-c5a42df078",
             "file": "public/filter/emoticon/classes/text_filter.php",
             "line": 90,
@@ -6168,7 +6053,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 82 has branches \"\\s+lang=\"[a-zA-Z0-9_-]+\"\" and \"\\s+class=\"multilang\"\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -18346,7 +18231,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 54 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -18847,6 +18732,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 3 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"for(\" . \"!function\" x n . \"!;\" The risky part is: [^;\\{]* Hotspot offsets: 17-24 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
                     "message": "Nested quantifiers in capturing group 3 \"([^\\{\\}]*(?-2))\" can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
@@ -18938,20 +18830,24 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "|[^",
+                            "|",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ";\\{",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "function",
@@ -19202,6 +19098,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 3 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"for(;\" . \"!function\" x n . \"!)\" The risky part is: [^;\\{]* Hotspot offsets: 25-32 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
                     "message": "Nested quantifiers in capturing group 3 \"([^\\{\\}]*(?-2))\" can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
@@ -19313,20 +19216,24 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "|[^",
+                            "|",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ";\\{",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "function",
@@ -19546,8 +19453,15 @@
             "pattern": "/(for\\([^;\\{]*;[^;\\{]*;(?:[^;\\{]*|[^;\\{]*function[^;\\{]*(\\{([^\\{\\}]*(?-2))*[^\\{\\}]*\\})?[^;\\{]*)\\));(\\}|$)/s",
             "source": "preg_replace()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"for(;;\" . \"!function\" x n . \"!)\" Replayed on PCRE2 10.50: preg_match fails from length 188 (backtrack_limit 100000, JIT off). The risky part is: [^;\\{]* Hotspot offsets: 33-40 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.useless.s",
@@ -19569,8 +19483,16 @@
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": "for(;;",
+                "pump": "!function",
+                "suffix": "!)",
+                "n": 80,
+                "length": 188,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "for(;;!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!)",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/minify/matthiasmullie-minify/src/JS.php#L405-L411",
             "snippet": [
                 {
@@ -19688,20 +19610,24 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "|[^",
+                            "|",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ";\\{",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "function",
@@ -21232,6 +21158,291 @@
                     "runs": [
                         [
                             "                    $this->templates[trim($name)] = trim($content);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-8d88a9c9fe",
+            "file": "public/lib/nikic/fast-route/src/RouteParser/Std.php",
+            "line": 31,
+            "column": 32,
+            "pattern": "~\\{\n    \\s* ([a-zA-Z_][a-zA-Z0-9_-]*) \\s*\n    (?:\n        : \\s* ([^{}]*(?:\\{(?-1)\\}[^{}]*)*)\n    )?\n\\}(*SKIP)(*F) | \\[~x",
+            "source": "preg_split()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"{A:\" . \" \" x n The risky part is: \\s* Hotspot offsets: 59-62 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/nikic/fast-route/src/RouteParser/Std.php#L28-L34",
+            "snippet": [
+                {
+                    "number": 28,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $numOptionals = strlen($route) - strlen($routeWithoutClosingOptionals);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 29,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 30,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Split on [ while skipping placeholders",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 31,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $segments = preg_split('~' . self::VARIABLE_REGEX . '(*SKIP)(*F) | \\[~x', $routeWithoutClosingOptionals);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 32,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if ($numOptionals !== count($segments) - 1) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 33,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // If there are any ] in the middle of the route, throw a more specific error message",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 34,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (preg_match('~' . self::VARIABLE_REGEX . '(*SKIP)(*F) | \\]~x', $routeWithoutClosingOptionals)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-cd9c980559",
+            "file": "public/lib/nikic/fast-route/src/RouteParser/Std.php",
+            "line": 34,
+            "column": 28,
+            "pattern": "~\\{\n    \\s* ([a-zA-Z_][a-zA-Z0-9_-]*) \\s*\n    (?:\n        : \\s* ([^{}]*(?:\\{(?-1)\\}[^{}]*)*)\n    )?\n\\}(*SKIP)(*F) | \\]~x",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"{A:\" . \" \" x n The risky part is: \\s* Hotspot offsets: 59-62 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/nikic/fast-route/src/RouteParser/Std.php#L31-L37",
+            "snippet": [
+                {
+                    "number": 31,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $segments = preg_split('~' . self::VARIABLE_REGEX . '(*SKIP)(*F) | \\[~x', $routeWithoutClosingOptionals);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 32,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if ($numOptionals !== count($segments) - 1) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 33,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // If there are any ] in the middle of the route, throw a more specific error message",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 34,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match('~' . self::VARIABLE_REGEX . '(*SKIP)(*F) | \\]~x', $routeWithoutClosingOptionals)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 35,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                throw new BadRouteException('Optional segments can only occur at the end of a route');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 36,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 37,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            throw new BadRouteException(\"Number of opening '[' and closing ']' does not match\");",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-6e6123049e",
+            "file": "public/lib/nikic/fast-route/src/RouteParser/Std.php",
+            "line": 62,
+            "column": 13,
+            "pattern": "~\\{\n    \\s* ([a-zA-Z_][a-zA-Z0-9_-]*) \\s*\n    (?:\n        : \\s* ([^{}]*(?:\\{(?-1)\\}[^{}]*)*)\n    )?\n\\}~x",
+            "source": "preg_match_all()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"{A:\" . \" \" x n, n >= 4999997 (the JIT was not asked) The risky part is: \\s* Hotspot offsets: 59-62 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/nikic/fast-route/src/RouteParser/Std.php#L59-L65",
+            "snippet": [
+                {
+                    "number": 59,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function parsePlaceholders($route)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 60,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 61,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (!preg_match_all(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 62,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            '~' . self::VARIABLE_REGEX . '~x', $route, $matches,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 63,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            PREG_OFFSET_CAPTURE | PREG_SET_ORDER",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 64,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        )) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 65,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return [$route];",
                             ""
                         ]
                     ]
@@ -22796,8 +23007,15 @@
             "pattern": "/^\\$PHPMAILER_LANG\\['([a-z\\d_]+)'\\]\\s*=\\s*([\"'])(.+)*?\\2;/",
             "source": "preg_match()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"\\$PHPMAILER_LANG['0']='\" . \"!\" x n . \"!;\" Replayed on PCRE2 10.50: preg_match fails from length 38 (backtrack_limit 100000, JIT off). The risky part is: (.+)*? Hotspot offsets: 47-53 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
@@ -22814,8 +23032,16 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": "\\$PHPMAILER_LANG['0']='",
+                "pump": "!",
+                "suffix": "!;",
+                "n": 56,
+                "length": 38,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "$PHPMAILER_LANG['0']='!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!;",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpmailer/src/PHPMailer.php#L2409-L2415",
             "snippet": [
                 {
@@ -22953,24 +23179,28 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
                             ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\2",
@@ -23040,7 +23270,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in capturing group 4 \"(\\.([^.\\\\/]+?)|)\" has an empty alternative at offset 38.",
-                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -23467,21 +23697,21 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 376 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]*)\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 495 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]*)\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 613 has branches \"([^\\s,!&%^\\/\\*\\+<>=-]*)\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -32705,14 +32935,13 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
                     "message": "Duplicate alternation branch \"textjoin\" at offset 1575.",
-                    "hint": "Remove the redundant alternative.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
             ],
             "rewrite": {
-                "optimized": "/(?:_xlfn\\.)?((?:_xlws\\.)?\\b(beta[.]dist|beta[.]inv|binom[.]dist|binom[.]inv|ceiling[.]precise|chisq[.]dist|chisq[.]dist[.]rt|chisq[.]inv|chisq[.]inv[.]rt|chisq[.]test|confidence[.]norm|confidence[.]t|covariance[.]p|covariance[.]s|erf[.]precise|erfc[.]precise|expon[.]dist|f[.]dist|f[.]dist[.]rt|f[.]inv|f[.]inv[.]rt|f[.]test|floor[.]precise|gamma[.]dist|gamma[.]inv|gammaln[.]precise|lognorm[.]dist|lognorm[.]inv|mode[.]mult|mode[.]sngl|negbinom[.]dist|networkdays[.]intl|norm[.]dist|norm[.]inv|norm[.]s[.]dist|norm[.]s[.]inv|percentile[.]exc|percentile[.]inc|percentrank[.]exc|percentrank[.]inc|poisson[.]dist|quartile[.]exc|quartile[.]inc|rank[.]avg|rank[.]eq|stdev[.]p|stdev[.]s|t[.]dist|t[.]dist[.]2t|t[.]dist[.]rt|t[.]inv|t[.]inv[.]2t|t[.]test|var[.]p|var[.]s|weibull[.]dist|z[.]test|base|acot|acoth|arabic|averageifs|binom[.]dist[.]range|bitand|bitlshift|bitor|bitrshift|bitxor|ceiling[.]math|combina|cot|coth|csc|csch|days|dbcs|decimal|encodeurl|filterxml|floor[.]math|formulatext|gamma|gauss|ifna|imcosh|imcot|imcsc|imcsch|imsec|imsech|imsinh|imtan|isformula|iso[.]ceiling|isoweeknum|munit|numbervalue|pduration|permutationa|phi|rri|sec|sech|sheet|sheets|skew[.]p|unichar|unicode|webservice|xor|forecast[.]et2|forecast[.]ets[.]confint|forecast[.]ets[.]seasonality|forecast[.]ets[.]stat|forecast[.]linear|switch|concat|ifs|maxifs|minifs|textjoin|anchorarray|arraytotext|bycol|byrow|call|choosecols|chooserows|drop|expand|filter|groupby|hstack|isomitted|lambda|let|makearray|map|randarray|reduce|register[.]id|scan|sequence|single|sort|sortby|take|textafter|textbefore|textsplit|tocol|torow|unique|valuetotext|vstack|wrapcols|wraprows|xlookup|xmatch))\\s*\\(/Uui",
+                "optimized": "/(?:_xlfn\\.)?((?:_xlws\\.)?\\b(beta[.]dist|beta[.]inv|binom[.]dist|binom[.]inv|ceiling[.]precise|chisq[.]dist|chisq[.]dist[.]rt|chisq[.]inv|chisq[.]inv[.]rt|chisq[.]test|confidence[.]norm|confidence[.]t|covariance[.]p|covariance[.]s|erf[.]precise|erfc[.]precise|expon[.]dist|f[.]dist|f[.]dist[.]rt|f[.]inv|f[.]inv[.]rt|f[.]test|floor[.]precise|gamma[.]dist|gamma[.]inv|gammaln[.]precise|lognorm[.]dist|lognorm[.]inv|mode[.]mult|mode[.]sngl|negbinom[.]dist|networkdays[.]intl|norm[.]dist|norm[.]inv|norm[.]s[.]dist|norm[.]s[.]inv|percentile[.]exc|percentile[.]inc|percentrank[.]exc|percentrank[.]inc|poisson[.]dist|quartile[.]exc|quartile[.]inc|rank[.]avg|rank[.]eq|stdev[.]p|stdev[.]s|t[.]dist|t[.]dist[.]2t|t[.]dist[.]rt|t[.]inv|t[.]inv[.]2t|t[.]test|var[.]p|var[.]s|weibull[.]dist|z[.]test|base|acot|acoth|arabic|averageifs|binom[.]dist[.]range|bitand|bitlshift|bitor|bitrshift|bitxor|ceiling[.]math|combina|cot|coth|csc|csch|days|dbcs|decimal|encodeurl|filterxml|floor[.]math|formulatext|gamma|gauss|ifna|imcosh|imcot|imcsc|imcsch|imsec|imsech|imsinh|imtan|isformula|iso[.]ceiling|isoweeknum|munit|numbervalue|pduration|permutationa|phi|rri|sec|sech|sheet|sheets|skew[.]p|unichar|unicode|webservice|xor|forecast[.]et2|forecast[.]ets[.]confint|forecast[.]ets[.]seasonality|forecast[.]ets[.]stat|forecast[.]linear|switch|concat|ifs|maxifs|minifs|textjoin|anchorarray|arraytotext|bycol|byrow|call|choosecols|chooserows|drop|expand|filter|groupby|hstack|isomitted|lambda|let|makearray|map|randarray|reduce|register[.]id|scan|sequence|single|sort|sortby|take|textafter|textbefore|textjoin|textsplit|tocol|torow|unique|valuetotext|vstack|wrapcols|wraprows|xlookup|xmatch))\\s*\\(/Uui",
                 "changes": [
-                    "Removed an alternative written twice.",
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
@@ -44361,16 +44590,11 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
                     "message": "Duplicate alternation branch \"dt\" at offset 43.",
-                    "hint": "Remove the redundant alternative.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
             ],
-            "rewrite": {
-                "optimized": "/<\\/(table|tr|td|th|blockquote|dd|dt|dl|div|h1|h2|h3|h4|h5|h6|hr|li|ol|ul|p)>[\\s]+</",
-                "changes": [
-                    "Removed an alternative written twice."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L16624-L16630",
@@ -53625,234 +53849,6 @@
                     "runs": [
                         [
                             "    // make email addresses into mailtos....",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-0627d02ca2",
-            "file": "public/lib/wiki_to_markdown.php",
-            "line": 281,
-            "column": 26,
-            "pattern": "/([[:space:]]|^)([[:alnum:]._-]+@[[:alnum:]._-]+)\\(([^)]+)\\)/i",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/([[:space:]]|^)([[:alnum:]._-]+@[[:alnum:]._-]+)\\(([^)]+)\\)/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L278-L284",
-            "snippet": [
-                {
-                    "number": 278,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 279,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    // make email addresses into mailtos....",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 280,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    // MARKDOWN doesn't quite support this, so do as html",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 281,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    $line = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "[:space:]",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "[:alnum:]",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "._-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "[:alnum:]",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "._-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\(",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\)",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 282,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "       \"\\\\1<a href=\\\"mailto:\\\\2\\\">\\\\3</a>\", $line);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 283,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 284,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    // !# at the beginning of any lines means a heading",
                             ""
                         ]
                     ]

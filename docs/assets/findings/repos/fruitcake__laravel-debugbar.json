@@ -1,7 +1,7 @@
 {
     "repo": "fruitcake/laravel-debugbar",
     "github": "fruitcake/laravel-debugbar",
-    "sha": "65bfe88a4266e724e10140846ca8fd77381ecb51",
+    "sha": "7ca98e73b171983984e345fd54e554c28f9a5785",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/fruitcake/laravel-debugbar/blob/65bfe88a4266e724e10140846ca8fd77381ecb51/src/Support/Explain.php#L16-L22",
+            "permalink": "https://github.com/fruitcake/laravel-debugbar/blob/7ca98e73b171983984e345fd54e554c28f9a5785/src/Support/Explain.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -56,7 +56,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        return (bool) preg_match('/^(SELECT|WITH)\\b/i', ltrim(preg_replace(",
+                            "        $isSelect = (bool) preg_match('/^(SELECT|WITH)\\b/i', ltrim(preg_replace(",
                             ""
                         ]
                     ]

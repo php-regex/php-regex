@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/html-to-markdown",
     "github": "thephpleague/html-to-markdown",
-    "sha": "9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381",
+    "sha": "41e24cb40841a5c432b78537120e83be6952b366",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-6bdf5d0740",
             "file": "src/Converter/CommentConverter.php",
-            "line": 70,
+            "line": 85,
             "column": 28,
             "pattern": "/^-?>|--|-\\z/",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381/src/Converter/CommentConverter.php#L67-L73",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/41e24cb40841a5c432b78537120e83be6952b366/src/Converter/CommentConverter.php#L82-L88",
             "snippet": [
                 {
-                    "number": 67,
+                    "number": 82,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 68,
+                    "number": 83,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 69,
+                    "number": 84,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 70,
+                    "number": 85,
                     "focus": true,
                     "runs": [
                         [
@@ -128,7 +128,7 @@
                     ]
                 },
                 {
-                    "number": 71,
+                    "number": 86,
                     "focus": false,
                     "runs": [
                         [
@@ -138,7 +138,7 @@
                     ]
                 },
                 {
-                    "number": 72,
+                    "number": 87,
                     "focus": false,
                     "runs": [
                         [
@@ -148,7 +148,7 @@
                     ]
                 },
                 {
-                    "number": 73,
+                    "number": 88,
                     "focus": false,
                     "runs": [
                         [
@@ -162,8 +162,8 @@
         {
             "id": "f-9cc4c39493",
             "file": "src/Converter/LinkConverter.php",
-            "line": 84,
-            "column": 87,
+            "line": 86,
+            "column": 60,
             "pattern": "/^[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\\x00-\\x20]*/i",
             "source": "preg_match()",
             "location": null,
@@ -185,10 +185,20 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381/src/Converter/LinkConverter.php#L81-L87",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/41e24cb40841a5c432b78537120e83be6952b366/src/Converter/LinkConverter.php#L83-L89",
             "snippet": [
                 {
-                    "number": 81,
+                    "number": 83,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 84,
                     "focus": false,
                     "runs": [
                         [
@@ -198,7 +208,7 @@
                     ]
                 },
                 {
-                    "number": 82,
+                    "number": 85,
                     "focus": false,
                     "runs": [
                         [
@@ -208,21 +218,11 @@
                     ]
                 },
                 {
-                    "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // A table could escape a `|` as an entity, which isn't decoded in an autolink",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
+                    "number": 86,
                     "focus": true,
                     "runs": [
                         [
-                            "        return $this->useAutolinks() && \\strpos($href, '|') === false && (\\preg_match(",
+                            "        return $this->canBeAutolink($href) && (\\preg_match(",
                             ""
                         ],
                         [
@@ -352,7 +352,7 @@
                     ]
                 },
                 {
-                    "number": 85,
+                    "number": 87,
                     "focus": false,
                     "runs": [
                         [
@@ -362,7 +362,7 @@
                     ]
                 },
                 {
-                    "number": 86,
+                    "number": 88,
                     "focus": false,
                     "runs": [
                         [
@@ -372,11 +372,440 @@
                     ]
                 },
                 {
-                    "number": 87,
+                    "number": 89,
                     "focus": false,
                     "runs": [
                         [
-                            "    private function useAutolinks(): bool",
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-932fa14c82",
+            "file": "src/Converter/TextConverter.php",
+            "line": 83,
+            "column": 57,
+            "pattern": "~^\\s*+\\K\\^|\\^(?=\\s*+\\z)~u",
+            "source": "preg_replace()",
+            "location": "via $pattern",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"\\^(?=\\s*+\\z)\" matches anywhere in the subject.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:\\s*+\\K\\^|\\^(?=\\s*+\\z))\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/41e24cb40841a5c432b78537120e83be6952b366/src/Converter/TextConverter.php#L80-L86",
+            "snippet": [
+                {
+                    "number": 80,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Right after the `[` of a link, or before one, this would make a footnote out of it with parsers which support them.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Some of those would end it at a `]` in code, taking in the backtick before that.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (\\strpos($markdown, '^') !== false) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 83,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            $pattern  = $element->isDescendantOf('a') ? ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\K",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "\\^",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\^",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(?=",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\z",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            " : '~\\^\\z~u';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 84,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $markdown = \\preg_replace($pattern, '&#94;', $markdown);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 85,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            \\assert(\\is_string($markdown));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 86,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-090e8d172d",
+            "file": "src/RawHtml.php",
+            "line": 268,
+            "column": 42,
+            "pattern": "/[`\\[\\]]|\\\\\\z/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"[`\\[\\]]\" matches anywhere in the subject.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"(?:[`\\[\\]]|\\\\)\\z\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/41e24cb40841a5c432b78537120e83be6952b366/src/RawHtml.php#L265-L271",
+            "snippet": [
+                {
+                    "number": 265,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private static function mightBeParsed(string $text, bool $keepsComments, bool $isInsideLink): bool",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 266,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 267,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // The link could end early, along with a definition in the text for where it goes instead",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 268,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if ($isInsideLink && \\preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "`\\[\\]",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\\\\\",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\z",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $text) === 1) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 269,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return true;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 270,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 271,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-2e47f1f896",
+            "file": "src/RawHtml.php",
+            "line": 273,
+            "column": 43,
+            "pattern": "/`|\\\\\\z/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"`\" matches anywhere in the subject.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"(?:`|\\\\)\\z\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/41e24cb40841a5c432b78537120e83be6952b366/src/RawHtml.php#L270-L276",
+            "snippet": [
+                {
+                    "number": 270,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 271,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 272,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Code after the tag is kept as HTML, but the start of a comment could end up inside of a code span, or escaped",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 273,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if ($keepsComments && \\preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "`",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\\\\\",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\z",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $text) === 1) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 274,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return true;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 275,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 276,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
                             ""
                         ]
                     ]

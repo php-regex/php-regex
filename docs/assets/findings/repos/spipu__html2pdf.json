@@ -1,7 +1,7 @@
 {
     "repo": "spipu/html2pdf",
     "github": "spipu/html2pdf",
-    "sha": "a9d51dcfbd858d672b0632ebd5592234eac21d51",
+    "sha": "4901f29a57837c53001262e25c84dcd2afc3f8ae",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/examples/res/example09.php#L1-L5",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/examples/res/example09.php#L1-L5",
             "snippet": [
                 {
                     "number": 1,
@@ -180,7 +180,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/examples/res/example09.png.php#L1-L6",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/examples/res/example09.png.php#L1-L6",
             "snippet": [
                 {
                     "number": 1,
@@ -313,7 +313,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/examples/res/example09.png.php#L3-L9",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/examples/res/example09.png.php#L3-L9",
             "snippet": [
                 {
                     "number": 3,
@@ -424,1881 +424,9 @@
             ]
         },
         {
-            "id": "f-f394c4e6e9",
-            "file": "src/Html2Pdf.php",
-            "line": 446,
-            "column": 30,
-            "pattern": "/<page([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<page([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L443-L449",
-            "snippet": [
-                {
-                    "number": 443,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 444,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = $this->parsingHtml->prepareHtml($this->convertToUtf8($html));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 445,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 446,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<page",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '<hr>Page : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 447,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_header([^>]*)>/isU', '<hr>Page Header : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 448,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_footer([^>]*)>/isU', '<hr>Page Footer : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 449,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-c52ada3ab9",
-            "file": "src/Html2Pdf.php",
-            "line": 447,
-            "column": 30,
-            "pattern": "/<page_header([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<page_header([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L444-L450",
-            "snippet": [
-                {
-                    "number": 444,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = $this->parsingHtml->prepareHtml($this->convertToUtf8($html));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 445,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 446,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page([^>]*)>/isU', '<hr>Page : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 447,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<page_header",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '<hr>Page Header : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 448,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_footer([^>]*)>/isU', '<hr>Page Footer : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 449,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 450,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_header([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-1928b52cfc",
-            "file": "src/Html2Pdf.php",
-            "line": 448,
-            "column": 30,
-            "pattern": "/<page_footer([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<page_footer([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L445-L451",
-            "snippet": [
-                {
-                    "number": 445,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 446,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page([^>]*)>/isU', '<hr>Page : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 447,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_header([^>]*)>/isU', '<hr>Page Header : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 448,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<page_footer",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '<hr>Page Footer : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 449,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 450,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_header([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 451,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_footer([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-ae94ac1d4d",
-            "file": "src/Html2Pdf.php",
-            "line": 449,
-            "column": 30,
-            "pattern": "/<\\/page([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<\\/page([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L446-L452",
-            "snippet": [
-                {
-                    "number": 446,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page([^>]*)>/isU', '<hr>Page : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 447,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_header([^>]*)>/isU', '<hr>Page Header : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 448,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_footer([^>]*)>/isU', '<hr>Page Footer : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 449,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<\\/page",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 450,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_header([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 451,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_footer([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 452,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-59f4d8b629",
-            "file": "src/Html2Pdf.php",
-            "line": 450,
-            "column": 30,
-            "pattern": "/<\\/page_header([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<\\/page_header([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L447-L453",
-            "snippet": [
-                {
-                    "number": 447,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_header([^>]*)>/isU', '<hr>Page Header : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 448,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_footer([^>]*)>/isU', '<hr>Page Footer : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 449,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 450,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<\\/page_header",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 451,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_footer([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 452,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 453,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<bookmark([^>]*)>/isU', '<hr>bookmark : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-2d40523d3c",
-            "file": "src/Html2Pdf.php",
-            "line": 451,
-            "column": 30,
-            "pattern": "/<\\/page_footer([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<\\/page_footer([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L448-L454",
-            "snippet": [
-                {
-                    "number": 448,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<page_footer([^>]*)>/isU', '<hr>Page Footer : $1<hr><div$1>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 449,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 450,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_header([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 451,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<\\/page_footer",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 452,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 453,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<bookmark([^>]*)>/isU', '<hr>bookmark : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 454,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/bookmark([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-97e4074102",
-            "file": "src/Html2Pdf.php",
-            "line": 453,
-            "column": 30,
-            "pattern": "/<bookmark([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<bookmark([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L450-L456",
-            "snippet": [
-                {
-                    "number": 450,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_header([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 451,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_footer([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 452,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 453,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<bookmark",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '<hr>bookmark : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 454,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/bookmark([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 455,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 456,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<barcode([^>]*)>/isU', '<hr>barcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-7163bd1a25",
-            "file": "src/Html2Pdf.php",
-            "line": 454,
-            "column": 30,
-            "pattern": "/<\\/bookmark([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<\\/bookmark([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L451-L457",
-            "snippet": [
-                {
-                    "number": 451,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/page_footer([^>]*)>/isU', '</div><hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 452,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 453,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<bookmark([^>]*)>/isU', '<hr>bookmark : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 454,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<\\/bookmark",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 455,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 456,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<barcode([^>]*)>/isU', '<hr>barcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 457,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/barcode([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-de834058da",
-            "file": "src/Html2Pdf.php",
-            "line": 456,
-            "column": 30,
-            "pattern": "/<barcode([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<barcode([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L453-L459",
-            "snippet": [
-                {
-                    "number": 453,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<bookmark([^>]*)>/isU', '<hr>bookmark : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 454,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/bookmark([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 455,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 456,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<barcode",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '<hr>barcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 457,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/barcode([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 458,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 459,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<qrcode([^>]*)>/isU', '<hr>qrcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-01391429d3",
-            "file": "src/Html2Pdf.php",
-            "line": 457,
-            "column": 30,
-            "pattern": "/<\\/barcode([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<\\/barcode([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L454-L460",
-            "snippet": [
-                {
-                    "number": 454,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/bookmark([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 455,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 456,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<barcode([^>]*)>/isU', '<hr>barcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 457,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<\\/barcode",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 458,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 459,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<qrcode([^>]*)>/isU', '<hr>qrcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 460,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/qrcode([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-8da54d4e1b",
-            "file": "src/Html2Pdf.php",
-            "line": 459,
-            "column": 30,
-            "pattern": "/<qrcode([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<qrcode([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L456-L462",
-            "snippet": [
-                {
-                    "number": 456,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<barcode([^>]*)>/isU', '<hr>barcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 457,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/barcode([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 458,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 459,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<qrcode",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '<hr>qrcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 460,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/qrcode([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 461,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 462,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        echo '<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-ede12c9c2d",
-            "file": "src/Html2Pdf.php",
-            "line": 460,
-            "column": 30,
-            "pattern": "/<\\/qrcode([^>]*)>/isU",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<\\/qrcode([^>]*)>/iU",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Html2Pdf.php#L457-L463",
-            "snippet": [
-                {
-                    "number": 457,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<\\/barcode([^>]*)>/isU', '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 458,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 459,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/<qrcode([^>]*)>/isU', '<hr>qrcode : $1<hr>', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 460,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<\\/qrcode",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "isU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 461,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 462,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        echo '<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 463,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "<html>",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-5dd427d024",
             "file": "src/Parsing/Css.php",
-            "line": 723,
+            "line": 730,
             "column": 36,
             "pattern": "/^[0-9\\.]+$/isU",
             "source": "preg_match()",
@@ -2328,10 +456,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L720-L726",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L727-L733",
             "snippet": [
                 {
-                    "number": 720,
+                    "number": 727,
                     "focus": false,
                     "runs": [
                         [
@@ -2341,7 +469,7 @@
                     ]
                 },
                 {
-                    "number": 721,
+                    "number": 728,
                     "focus": false,
                     "runs": [
                         [
@@ -2351,7 +479,7 @@
                     ]
                 },
                 {
-                    "number": 722,
+                    "number": 729,
                     "focus": false,
                     "runs": [
                         [
@@ -2361,7 +489,7 @@
                     ]
                 },
                 {
-                    "number": 723,
+                    "number": 730,
                     "focus": true,
                     "runs": [
                         [
@@ -2427,7 +555,7 @@
                     ]
                 },
                 {
-                    "number": 724,
+                    "number": 731,
                     "focus": false,
                     "runs": [
                         [
@@ -2437,7 +565,7 @@
                     ]
                 },
                 {
-                    "number": 725,
+                    "number": 732,
                     "focus": false,
                     "runs": [
                         [
@@ -2447,7 +575,7 @@
                     ]
                 },
                 {
-                    "number": 726,
+                    "number": 733,
                     "focus": false,
                     "runs": [
                         [
@@ -2461,7 +589,7 @@
         {
             "id": "f-c48f353e32",
             "file": "src/Parsing/Css.php",
-            "line": 1536,
+            "line": 1525,
             "column": 24,
             "pattern": "/([^{}]+){([^}]*)}/isU",
             "source": "preg_match_all()",
@@ -2491,10 +619,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L1533-L1539",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L1522-L1528",
             "snippet": [
                 {
-                    "number": 1533,
+                    "number": 1522,
                     "focus": false,
                     "runs": [
                         [
@@ -2504,7 +632,7 @@
                     ]
                 },
                 {
-                    "number": 1534,
+                    "number": 1523,
                     "focus": false,
                     "runs": [
                         [
@@ -2514,7 +642,7 @@
                     ]
                 },
                 {
-                    "number": 1535,
+                    "number": 1524,
                     "focus": false,
                     "runs": [
                         [
@@ -2524,7 +652,7 @@
                     ]
                 },
                 {
-                    "number": 1536,
+                    "number": 1525,
                     "focus": true,
                     "runs": [
                         [
@@ -2614,7 +742,7 @@
                     ]
                 },
                 {
-                    "number": 1537,
+                    "number": 1526,
                     "focus": false,
                     "runs": [
                         [
@@ -2624,7 +752,7 @@
                     ]
                 },
                 {
-                    "number": 1538,
+                    "number": 1527,
                     "focus": false,
                     "runs": [
                         [
@@ -2634,7 +762,7 @@
                     ]
                 },
                 {
-                    "number": 1539,
+                    "number": 1528,
                     "focus": false,
                     "runs": [
                         [
@@ -2648,7 +776,7 @@
         {
             "id": "f-07ba2933ca",
             "file": "src/Parsing/Css.php",
-            "line": 1589,
+            "line": 1578,
             "column": 24,
             "pattern": "/<link([^>]*)>/isU",
             "source": "preg_match_all()",
@@ -2671,10 +799,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L1586-L1592",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L1575-L1581",
             "snippet": [
                 {
-                    "number": 1586,
+                    "number": 1575,
                     "focus": false,
                     "runs": [
                         [
@@ -2684,7 +812,7 @@
                     ]
                 },
                 {
-                    "number": 1587,
+                    "number": 1576,
                     "focus": false,
                     "runs": [
                         [
@@ -2694,7 +822,7 @@
                     ]
                 },
                 {
-                    "number": 1588,
+                    "number": 1577,
                     "focus": false,
                     "runs": [
                         [
@@ -2704,7 +832,7 @@
                     ]
                 },
                 {
-                    "number": 1589,
+                    "number": 1578,
                     "focus": true,
                     "runs": [
                         [
@@ -2770,7 +898,7 @@
                     ]
                 },
                 {
-                    "number": 1590,
+                    "number": 1579,
                     "focus": false,
                     "runs": [
                         [
@@ -2780,7 +908,7 @@
                     ]
                 },
                 {
-                    "number": 1591,
+                    "number": 1580,
                     "focus": false,
                     "runs": [
                         [
@@ -2790,7 +918,7 @@
                     ]
                 },
                 {
-                    "number": 1592,
+                    "number": 1581,
                     "focus": false,
                     "runs": [
                         [
@@ -2804,7 +932,7 @@
         {
             "id": "f-482d3f0e8d",
             "file": "src/Parsing/Css.php",
-            "line": 1590,
+            "line": 1579,
             "column": 30,
             "pattern": "/<link[^>]*>/isU",
             "source": "preg_replace()",
@@ -2827,10 +955,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L1587-L1593",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L1576-L1582",
             "snippet": [
                 {
-                    "number": 1587,
+                    "number": 1576,
                     "focus": false,
                     "runs": [
                         [
@@ -2840,7 +968,7 @@
                     ]
                 },
                 {
-                    "number": 1588,
+                    "number": 1577,
                     "focus": false,
                     "runs": [
                         [
@@ -2850,7 +978,7 @@
                     ]
                 },
                 {
-                    "number": 1589,
+                    "number": 1578,
                     "focus": false,
                     "runs": [
                         [
@@ -2860,7 +988,7 @@
                     ]
                 },
                 {
-                    "number": 1590,
+                    "number": 1579,
                     "focus": true,
                     "runs": [
                         [
@@ -2918,7 +1046,7 @@
                     ]
                 },
                 {
-                    "number": 1591,
+                    "number": 1580,
                     "focus": false,
                     "runs": [
                         [
@@ -2928,7 +1056,7 @@
                     ]
                 },
                 {
-                    "number": 1592,
+                    "number": 1581,
                     "focus": false,
                     "runs": [
                         [
@@ -2938,7 +1066,7 @@
                     ]
                 },
                 {
-                    "number": 1593,
+                    "number": 1582,
                     "focus": false,
                     "runs": [
                         [
@@ -2952,7 +1080,7 @@
         {
             "id": "f-e6c9c83f88",
             "file": "src/Parsing/Css.php",
-            "line": 1594,
+            "line": 1583,
             "column": 30,
             "pattern": "/<\\/link[^>]*>/isU",
             "source": "preg_replace()",
@@ -2975,10 +1103,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L1591-L1597",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L1580-L1586",
             "snippet": [
                 {
-                    "number": 1591,
+                    "number": 1580,
                     "focus": false,
                     "runs": [
                         [
@@ -2988,7 +1116,7 @@
                     ]
                 },
                 {
-                    "number": 1592,
+                    "number": 1581,
                     "focus": false,
                     "runs": [
                         [
@@ -2998,7 +1126,7 @@
                     ]
                 },
                 {
-                    "number": 1593,
+                    "number": 1582,
                     "focus": false,
                     "runs": [
                         [
@@ -3008,7 +1136,7 @@
                     ]
                 },
                 {
-                    "number": 1594,
+                    "number": 1583,
                     "focus": true,
                     "runs": [
                         [
@@ -3066,7 +1194,7 @@
                     ]
                 },
                 {
-                    "number": 1595,
+                    "number": 1584,
                     "focus": false,
                     "runs": [
                         [
@@ -3076,7 +1204,7 @@
                     ]
                 },
                 {
-                    "number": 1596,
+                    "number": 1585,
                     "focus": false,
                     "runs": [
                         [
@@ -3086,7 +1214,7 @@
                     ]
                 },
                 {
-                    "number": 1597,
+                    "number": 1586,
                     "focus": false,
                     "runs": [
                         [
@@ -3100,7 +1228,7 @@
         {
             "id": "f-593924e837",
             "file": "src/Parsing/Css.php",
-            "line": 1621,
+            "line": 1610,
             "column": 45,
             "pattern": "/url\\(([^\\\\][^)]*)\\)/isU",
             "source": "preg_replace()",
@@ -3123,10 +1251,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L1618-L1624",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L1607-L1613",
             "snippet": [
                 {
-                    "number": 1618,
+                    "number": 1607,
                     "focus": false,
                     "runs": [
                         [
@@ -3136,7 +1264,7 @@
                     ]
                 },
                 {
-                    "number": 1619,
+                    "number": 1608,
                     "focus": false,
                     "runs": [
                         [
@@ -3146,7 +1274,7 @@
                     ]
                 },
                 {
-                    "number": 1620,
+                    "number": 1609,
                     "focus": false,
                     "runs": [
                         [
@@ -3156,7 +1284,7 @@
                     ]
                 },
                 {
-                    "number": 1621,
+                    "number": 1610,
                     "focus": true,
                     "runs": [
                         [
@@ -3230,7 +1358,7 @@
                     ]
                 },
                 {
-                    "number": 1622,
+                    "number": 1611,
                     "focus": false,
                     "runs": [
                         [
@@ -3240,7 +1368,7 @@
                     ]
                 },
                 {
-                    "number": 1623,
+                    "number": 1612,
                     "focus": false,
                     "runs": [
                         [
@@ -3250,7 +1378,7 @@
                     ]
                 },
                 {
-                    "number": 1624,
+                    "number": 1613,
                     "focus": false,
                     "runs": [
                         [
@@ -3264,7 +1392,7 @@
         {
             "id": "f-39fb9c6f57",
             "file": "src/Parsing/Css.php",
-            "line": 1622,
+            "line": 1611,
             "column": 45,
             "pattern": "/url\\((\\\\[^)]*)\\)/isU",
             "source": "preg_replace()",
@@ -3287,10 +1415,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/Css.php#L1619-L1625",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/Css.php#L1608-L1614",
             "snippet": [
                 {
-                    "number": 1619,
+                    "number": 1608,
                     "focus": false,
                     "runs": [
                         [
@@ -3300,7 +1428,7 @@
                     ]
                 },
                 {
-                    "number": 1620,
+                    "number": 1609,
                     "focus": false,
                     "runs": [
                         [
@@ -3310,7 +1438,7 @@
                     ]
                 },
                 {
-                    "number": 1621,
+                    "number": 1610,
                     "focus": false,
                     "runs": [
                         [
@@ -3320,7 +1448,7 @@
                     ]
                 },
                 {
-                    "number": 1622,
+                    "number": 1611,
                     "focus": true,
                     "runs": [
                         [
@@ -3390,7 +1518,7 @@
                     ]
                 },
                 {
-                    "number": 1623,
+                    "number": 1612,
                     "focus": false,
                     "runs": [
                         [
@@ -3400,7 +1528,7 @@
                     ]
                 },
                 {
-                    "number": 1624,
+                    "number": 1613,
                     "focus": false,
                     "runs": [
                         [
@@ -3410,7 +1538,7 @@
                     ]
                 },
                 {
-                    "number": 1625,
+                    "number": 1614,
                     "focus": false,
                     "runs": [
                         [
@@ -3424,7 +1552,7 @@
         {
             "id": "f-f504be8070",
             "file": "src/Parsing/CssConverter.php",
-            "line": 137,
+            "line": 136,
             "column": 24,
             "pattern": "/^#[0-9A-Fa-f]{6}$/isU",
             "source": "preg_match()",
@@ -3454,10 +1582,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L134-L140",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L133-L139",
             "snippet": [
                 {
-                    "number": 134,
+                    "number": 133,
                     "focus": false,
                     "runs": [
                         [
@@ -3467,7 +1595,7 @@
                     ]
                 },
                 {
-                    "number": 135,
+                    "number": 134,
                     "focus": false,
                     "runs": [
                         [
@@ -3477,7 +1605,7 @@
                     ]
                 },
                 {
-                    "number": 136,
+                    "number": 135,
                     "focus": false,
                     "runs": [
                         [
@@ -3487,7 +1615,7 @@
                     ]
                 },
                 {
-                    "number": 137,
+                    "number": 136,
                     "focus": true,
                     "runs": [
                         [
@@ -3573,7 +1701,7 @@
                     ]
                 },
                 {
-                    "number": 138,
+                    "number": 137,
                     "focus": false,
                     "runs": [
                         [
@@ -3583,7 +1711,7 @@
                     ]
                 },
                 {
-                    "number": 139,
+                    "number": 138,
                     "focus": false,
                     "runs": [
                         [
@@ -3593,7 +1721,7 @@
                     ]
                 },
                 {
-                    "number": 140,
+                    "number": 139,
                     "focus": false,
                     "runs": [
                         [
@@ -3607,7 +1735,7 @@
         {
             "id": "f-b5a6828e12",
             "file": "src/Parsing/CssConverter.php",
-            "line": 145,
+            "line": 144,
             "column": 24,
             "pattern": "/^#[0-9A-F]{3}$/isU",
             "source": "preg_match()",
@@ -3630,10 +1758,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L142-L148",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L141-L147",
             "snippet": [
                 {
-                    "number": 142,
+                    "number": 141,
                     "focus": false,
                     "runs": [
                         [
@@ -3643,7 +1771,7 @@
                     ]
                 },
                 {
-                    "number": 143,
+                    "number": 142,
                     "focus": false,
                     "runs": [
                         [
@@ -3653,7 +1781,7 @@
                     ]
                 },
                 {
-                    "number": 144,
+                    "number": 143,
                     "focus": false,
                     "runs": [
                         [
@@ -3663,7 +1791,7 @@
                     ]
                 },
                 {
-                    "number": 145,
+                    "number": 144,
                     "focus": true,
                     "runs": [
                         [
@@ -3741,7 +1869,7 @@
                     ]
                 },
                 {
-                    "number": 146,
+                    "number": 145,
                     "focus": false,
                     "runs": [
                         [
@@ -3751,7 +1879,7 @@
                     ]
                 },
                 {
-                    "number": 147,
+                    "number": 146,
                     "focus": false,
                     "runs": [
                         [
@@ -3761,7 +1889,7 @@
                     ]
                 },
                 {
-                    "number": 148,
+                    "number": 147,
                     "focus": false,
                     "runs": [
                         [
@@ -3775,7 +1903,7 @@
         {
             "id": "f-b239e1ae35",
             "file": "src/Parsing/CssConverter.php",
-            "line": 154,
+            "line": 153,
             "column": 24,
             "pattern": "/rgb\\([\\s]*([0-9%\\.]+)[\\s]*,[\\s]*([0-9%\\.]+)[\\s]*,[\\s]*([0-9%\\.]+)[\\s]*\\)/isU",
             "source": "preg_match()",
@@ -3798,10 +1926,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L151-L157",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L150-L156",
             "snippet": [
                 {
-                    "number": 151,
+                    "number": 150,
                     "focus": false,
                     "runs": [
                         [
@@ -3811,7 +1939,7 @@
                     ]
                 },
                 {
-                    "number": 152,
+                    "number": 151,
                     "focus": false,
                     "runs": [
                         [
@@ -3821,7 +1949,7 @@
                     ]
                 },
                 {
-                    "number": 153,
+                    "number": 152,
                     "focus": false,
                     "runs": [
                         [
@@ -3831,7 +1959,7 @@
                     ]
                 },
                 {
-                    "number": 154,
+                    "number": 153,
                     "focus": true,
                     "runs": [
                         [
@@ -3841,7 +1969,7 @@
                     ]
                 },
                 {
-                    "number": 155,
+                    "number": 154,
                     "focus": false,
                     "runs": [
                         [
@@ -3851,7 +1979,7 @@
                     ]
                 },
                 {
-                    "number": 156,
+                    "number": 155,
                     "focus": false,
                     "runs": [
                         [
@@ -3861,7 +1989,7 @@
                     ]
                 },
                 {
-                    "number": 157,
+                    "number": 156,
                     "focus": false,
                     "runs": [
                         [
@@ -3875,7 +2003,7 @@
         {
             "id": "f-06be7c78a5",
             "file": "src/Parsing/CssConverter.php",
-            "line": 201,
+            "line": 200,
             "column": 17,
             "pattern": "/url\\(([^)]*)\\)/isU",
             "source": "preg_match()",
@@ -3898,10 +2026,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L198-L204",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L197-L203",
             "snippet": [
                 {
-                    "number": 198,
+                    "number": 197,
                     "focus": false,
                     "runs": [
                         [
@@ -3911,7 +2039,7 @@
                     ]
                 },
                 {
-                    "number": 199,
+                    "number": 198,
                     "focus": false,
                     "runs": [
                         [
@@ -3921,7 +2049,7 @@
                     ]
                 },
                 {
-                    "number": 200,
+                    "number": 199,
                     "focus": false,
                     "runs": [
                         [
@@ -3931,7 +2059,7 @@
                     ]
                 },
                 {
-                    "number": 201,
+                    "number": 200,
                     "focus": true,
                     "runs": [
                         [
@@ -3997,7 +2125,7 @@
                     ]
                 },
                 {
-                    "number": 202,
+                    "number": 201,
                     "focus": false,
                     "runs": [
                         [
@@ -4007,7 +2135,7 @@
                     ]
                 },
                 {
-                    "number": 203,
+                    "number": 202,
                     "focus": false,
                     "runs": [
                         [
@@ -4017,7 +2145,7 @@
                     ]
                 },
                 {
-                    "number": 204,
+                    "number": 203,
                     "focus": false,
                     "runs": [
                         [
@@ -4031,7 +2159,7 @@
         {
             "id": "f-7951f48ea8",
             "file": "src/Parsing/CssConverter.php",
-            "line": 272,
+            "line": 274,
             "column": 24,
             "pattern": "/^url\\(([^)]*)\\)$/isU",
             "source": "preg_match()",
@@ -4054,10 +2182,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L269-L275",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L271-L277",
             "snippet": [
                 {
-                    "number": 269,
+                    "number": 271,
                     "focus": false,
                     "runs": [
                         [
@@ -4067,7 +2195,7 @@
                     ]
                 },
                 {
-                    "number": 270,
+                    "number": 272,
                     "focus": false,
                     "runs": [
                         [
@@ -4077,7 +2205,7 @@
                     ]
                 },
                 {
-                    "number": 271,
+                    "number": 273,
                     "focus": false,
                     "runs": [
                         [
@@ -4087,7 +2215,7 @@
                     ]
                 },
                 {
-                    "number": 272,
+                    "number": 274,
                     "focus": true,
                     "runs": [
                         [
@@ -4161,7 +2289,7 @@
                     ]
                 },
                 {
-                    "number": 273,
+                    "number": 275,
                     "focus": false,
                     "runs": [
                         [
@@ -4171,7 +2299,7 @@
                     ]
                 },
                 {
-                    "number": 274,
+                    "number": 276,
                     "focus": false,
                     "runs": [
                         [
@@ -4181,7 +2309,7 @@
                     ]
                 },
                 {
-                    "number": 275,
+                    "number": 277,
                     "focus": false,
                     "runs": [
                         [
@@ -4195,7 +2323,7 @@
         {
             "id": "f-d7f4ef73d9",
             "file": "src/Parsing/CssConverter.php",
-            "line": 315,
+            "line": 317,
             "column": 30,
             "pattern": "/^[-]?[0-9\\.]+%$/isU",
             "source": "preg_match()",
@@ -4225,10 +2353,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L312-L318",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L314-L320",
             "snippet": [
                 {
-                    "number": 312,
+                    "number": 314,
                     "focus": false,
                     "runs": [
                         [
@@ -4238,7 +2366,7 @@
                     ]
                 },
                 {
-                    "number": 313,
+                    "number": 315,
                     "focus": false,
                     "runs": [
                         [
@@ -4248,7 +2376,7 @@
                     ]
                 },
                 {
-                    "number": 314,
+                    "number": 316,
                     "focus": false,
                     "runs": [
                         [
@@ -4258,7 +2386,7 @@
                     ]
                 },
                 {
-                    "number": 315,
+                    "number": 317,
                     "focus": true,
                     "runs": [
                         [
@@ -4344,7 +2472,7 @@
                     ]
                 },
                 {
-                    "number": 316,
+                    "number": 318,
                     "focus": false,
                     "runs": [
                         [
@@ -4354,17 +2482,17 @@
                     ]
                 },
                 {
-                    "number": 317,
+                    "number": 319,
                     "focus": false,
                     "runs": [
                         [
-                            "        } elseif ($this->convertToMM($css[0])) {",
+                            "        } elseif ($this->convertToMM($css[0]) !== null) {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 318,
+                    "number": 320,
                     "focus": false,
                     "runs": [
                         [
@@ -4378,7 +2506,7 @@
         {
             "id": "f-d7f4ef73d9-2",
             "file": "src/Parsing/CssConverter.php",
-            "line": 333,
+            "line": 335,
             "column": 30,
             "pattern": "/^[-]?[0-9\\.]+%$/isU",
             "source": "preg_match()",
@@ -4408,10 +2536,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/CssConverter.php#L330-L336",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/CssConverter.php#L332-L338",
             "snippet": [
                 {
-                    "number": 330,
+                    "number": 332,
                     "focus": false,
                     "runs": [
                         [
@@ -4421,7 +2549,7 @@
                     ]
                 },
                 {
-                    "number": 331,
+                    "number": 333,
                     "focus": false,
                     "runs": [
                         [
@@ -4431,7 +2559,7 @@
                     ]
                 },
                 {
-                    "number": 332,
+                    "number": 334,
                     "focus": false,
                     "runs": [
                         [
@@ -4441,7 +2569,7 @@
                     ]
                 },
                 {
-                    "number": 333,
+                    "number": 335,
                     "focus": true,
                     "runs": [
                         [
@@ -4527,7 +2655,7 @@
                     ]
                 },
                 {
-                    "number": 334,
+                    "number": 336,
                     "focus": false,
                     "runs": [
                         [
@@ -4537,17 +2665,17 @@
                     ]
                 },
                 {
-                    "number": 335,
+                    "number": 337,
                     "focus": false,
                     "runs": [
                         [
-                            "        } elseif ($this->convertToMM($css[1])) {",
+                            "        } elseif ($this->convertToMM($css[1]) !== null) {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 336,
+                    "number": 338,
                     "focus": false,
                     "runs": [
                         [
@@ -4559,11 +2687,11 @@
             ]
         },
         {
-            "id": "f-7c892a55e0",
+            "id": "f-c43e9495fc",
             "file": "src/Parsing/HtmlLexer.php",
             "line": 27,
             "column": 16,
-            "pattern": "/(<\\/?\\w[^<>]*>)|([^<]+|<)/is",
+            "pattern": "/(<\\/?\\w(?:[^<>=]++|=\\s*+\"[^\"]*+\"|=\\s*+'[^']*+'|=)*+>)|([^<]+|<)/is",
             "source": "preg_match()",
             "location": "via $reg",
             "level": "warn",
@@ -4584,14 +2712,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(<\\/?\\w[^<>]*>)|([^<]+|<)/",
+                "optimized": "/(<\\/?\\w(?:[^<>=]++|=\\s*+\"[^\"]*+\"|=\\s*+'[^']*+'|=)*+>)|([^<]+|<)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/HtmlLexer.php#L24-L30",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/HtmlLexer.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -4618,7 +2746,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        // regexp to separate the tags from the texts",
+                            "        // regexp to separate the tags from the texts: like in HTML, a value between quotes can contain < and >",
                             ""
                         ]
                     ]
@@ -4656,11 +2784,15 @@
                             "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
                             "[^",
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            "<>",
+                            "<>=",
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
@@ -4668,7 +2800,103 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            "*",
+                            "++",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*+",
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
@@ -4791,7 +3019,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/HtmlLexer.php#L25-L31",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/HtmlLexer.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -4808,7 +3036,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        // regexp to separate the tags from the texts",
+                            "        // regexp to separate the tags from the texts: like in HTML, a value between quotes can contain < and >",
                             ""
                         ]
                     ]
@@ -4818,7 +3046,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        $reg = '/(<\\/?\\w[^<>]*>)|([^<]+|<)/is';",
+                            "        $reg = '/(<\\/?\\w(?:[^<>=]++|=\\s*+\"[^\"]*+\"|=\\s*+\\'[^\\']*+\\'|=)*+>)|([^<]+|<)/is';",
                             ""
                         ]
                     ]
@@ -4947,7 +3175,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L39-L45",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -5054,7 +3282,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L45-L51",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -5193,7 +3421,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L106-L112",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -5356,7 +3584,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L114-L120",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -5527,7 +3755,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L121-L127",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L121-L127",
             "snippet": [
                 {
                     "number": 121,
@@ -5677,7 +3905,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L158-L164",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -5788,11 +4016,11 @@
             ]
         },
         {
-            "id": "f-bb44f86be9",
+            "id": "f-e14e79a87b",
             "file": "src/Parsing/TagParser.php",
-            "line": 209,
-            "column": 28,
-            "pattern": "/([a-zA-Z0-9_]+)=([^\"'\\s>]+)/is",
+            "line": 203,
+            "column": 24,
+            "pattern": "/([a-zA-Z0-9_-]+)=(?|\\s*\"([^\"]*)\"|\\s*'([^']*)'|([^\"'\\s>]+))/is",
             "source": "preg_match_all()",
             "location": null,
             "level": "warn",
@@ -5813,295 +4041,281 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([a-zA-Z0-9_]+)=([^\"'\\s>]+)/",
+                "optimized": "/([a-zA-Z0-9_-]+)=(?|\\s*\"([^\"]*)\"|\\s*'([^']*)'|([^\"'\\s>]+))/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L206-L212",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TagParser.php#L200-L206",
             "snippet": [
+                {
+                    "number": 200,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 201,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $param = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 202,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // one pass from left to right: each value is consumed with its quotes, so its content is never read as an attribute",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 203,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        preg_match_all(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "zA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9_-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(?|",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "))",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "is",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $code, $match);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 204,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $amountMatch = count($match[0]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 205,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        for ($k = 0; $k < $amountMatch; $k++) {",
+                            ""
+                        ]
+                    ]
+                },
                 {
                     "number": 206,
                     "focus": false,
                     "runs": [
                         [
-                            "        ];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 207,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 208,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        foreach ($regexes as $regex) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 209,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            preg_match_all('/'.$regex.'/is', $code, $match);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 210,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $amountMatch = count($match[0]);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 211,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            for ($k = 0; $k < $amountMatch; $k++) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 212,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $param[trim(strtolower($match[1][$k]))] = trim($match[2][$k]);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-f205aed92b",
-            "file": "src/Parsing/TagParser.php",
-            "line": 209,
-            "column": 28,
-            "pattern": "/([a-zA-Z0-9_]+)=\\s*[\"]([^\"]*)[\"]/is",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/([a-zA-Z0-9_]+)=\\s*[\"]([^\"]*)[\"]/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L206-L212",
-            "snippet": [
-                {
-                    "number": 206,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        ];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 207,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 208,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        foreach ($regexes as $regex) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 209,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            preg_match_all('/'.$regex.'/is', $code, $match);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 210,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $amountMatch = count($match[0]);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 211,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            for ($k = 0; $k < $amountMatch; $k++) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 212,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $param[trim(strtolower($match[1][$k]))] = trim($match[2][$k]);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-8d35f4824e",
-            "file": "src/Parsing/TagParser.php",
-            "line": 209,
-            "column": 28,
-            "pattern": "/([a-zA-Z0-9_]+)=\\s*[']([^']*)[']/is",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/([a-zA-Z0-9_]+)=\\s*[']([^']*)[']/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TagParser.php#L206-L212",
-            "snippet": [
-                {
-                    "number": 206,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        ];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 207,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 208,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        foreach ($regexes as $regex) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 209,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            preg_match_all('/'.$regex.'/is', $code, $match);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 210,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $amountMatch = count($match[0]);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 211,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            for ($k = 0; $k < $amountMatch; $k++) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 212,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $param[trim(strtolower($match[1][$k]))] = trim($match[2][$k]);",
+                            "            $name = trim(strtolower($match[1][$k]));",
                             ""
                         ]
                     ]
@@ -6141,7 +4355,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Parsing/TextParser.php#L30-L36",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Parsing/TextParser.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -6273,7 +4487,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Renderer/ListRenderer.php#L317-L323",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Renderer/ListRenderer.php#L317-L323",
             "snippet": [
                 {
                     "number": 317,
@@ -6414,7 +4628,7 @@
         {
             "id": "f-324ada0b2a",
             "file": "src/Renderer/PageRenderer.php",
-            "line": 645,
+            "line": 634,
             "column": 46,
             "pattern": "/^([0-9]+)x([0-9]+)$/isU",
             "source": "preg_match()",
@@ -6437,10 +4651,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Renderer/PageRenderer.php#L642-L648",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Renderer/PageRenderer.php#L631-L637",
             "snippet": [
                 {
-                    "number": 642,
+                    "number": 631,
                     "focus": false,
                     "runs": [
                         [
@@ -6450,7 +4664,7 @@
                     ]
                 },
                 {
-                    "number": 643,
+                    "number": 632,
                     "focus": false,
                     "runs": [
                         [
@@ -6460,7 +4674,7 @@
                     ]
                 },
                 {
-                    "number": 644,
+                    "number": 633,
                     "focus": false,
                     "runs": [
                         [
@@ -6470,7 +4684,7 @@
                     ]
                 },
                 {
-                    "number": 645,
+                    "number": 634,
                     "focus": true,
                     "runs": [
                         [
@@ -6580,7 +4794,7 @@
                     ]
                 },
                 {
-                    "number": 646,
+                    "number": 635,
                     "focus": false,
                     "runs": [
                         [
@@ -6590,7 +4804,7 @@
                     ]
                 },
                 {
-                    "number": 647,
+                    "number": 636,
                     "focus": false,
                     "runs": [
                         [
@@ -6600,7 +4814,7 @@
                     ]
                 },
                 {
-                    "number": 648,
+                    "number": 637,
                     "focus": false,
                     "runs": [
                         [
@@ -6614,7 +4828,7 @@
         {
             "id": "f-bb4164e5d9",
             "file": "src/Renderer/PageRenderer.php",
-            "line": 683,
+            "line": 672,
             "column": 28,
             "pattern": "/^([0-9]*)$/isU",
             "source": "preg_match()",
@@ -6644,10 +4858,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Renderer/PageRenderer.php#L680-L686",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Renderer/PageRenderer.php#L669-L675",
             "snippet": [
                 {
-                    "number": 680,
+                    "number": 669,
                     "focus": false,
                     "runs": [
                         [
@@ -6657,7 +4871,7 @@
                     ]
                 },
                 {
-                    "number": 681,
+                    "number": 670,
                     "focus": false,
                     "runs": [
                         [
@@ -6667,7 +4881,7 @@
                     ]
                 },
                 {
-                    "number": 682,
+                    "number": 671,
                     "focus": false,
                     "runs": [
                         [
@@ -6677,7 +4891,7 @@
                     ]
                 },
                 {
-                    "number": 683,
+                    "number": 672,
                     "focus": true,
                     "runs": [
                         [
@@ -6751,7 +4965,7 @@
                     ]
                 },
                 {
-                    "number": 684,
+                    "number": 673,
                     "focus": false,
                     "runs": [
                         [
@@ -6761,7 +4975,7 @@
                     ]
                 },
                 {
-                    "number": 685,
+                    "number": 674,
                     "focus": false,
                     "runs": [
                         [
@@ -6771,7 +4985,7 @@
                     ]
                 },
                 {
-                    "number": 686,
+                    "number": 675,
                     "focus": false,
                     "runs": [
                         [
@@ -6785,7 +4999,7 @@
         {
             "id": "f-e887dce63a",
             "file": "src/Renderer/RectangleRenderer.php",
-            "line": 177,
+            "line": 165,
             "column": 38,
             "pattern": "/^([-]?[0-9\\.]+)%/isU",
             "source": "preg_match()",
@@ -6815,10 +5029,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Renderer/RectangleRenderer.php#L174-L180",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Renderer/RectangleRenderer.php#L162-L168",
             "snippet": [
                 {
-                    "number": 174,
+                    "number": 162,
                     "focus": false,
                     "runs": [
                         [
@@ -6828,7 +5042,7 @@
                     ]
                 },
                 {
-                    "number": 175,
+                    "number": 163,
                     "focus": false,
                     "runs": [
                         [
@@ -6838,7 +5052,7 @@
                     ]
                 },
                 {
-                    "number": 176,
+                    "number": 164,
                     "focus": false,
                     "runs": [
                         [
@@ -6848,7 +5062,7 @@
                     ]
                 },
                 {
-                    "number": 177,
+                    "number": 165,
                     "focus": true,
                     "runs": [
                         [
@@ -6938,7 +5152,7 @@
                     ]
                 },
                 {
-                    "number": 178,
+                    "number": 166,
                     "focus": false,
                     "runs": [
                         [
@@ -6948,7 +5162,7 @@
                     ]
                 },
                 {
-                    "number": 179,
+                    "number": 167,
                     "focus": false,
                     "runs": [
                         [
@@ -6958,7 +5172,7 @@
                     ]
                 },
                 {
-                    "number": 180,
+                    "number": 168,
                     "focus": false,
                     "runs": [
                         [
@@ -6972,7 +5186,7 @@
         {
             "id": "f-e887dce63a-2",
             "file": "src/Renderer/RectangleRenderer.php",
-            "line": 185,
+            "line": 173,
             "column": 38,
             "pattern": "/^([-]?[0-9\\.]+)%/isU",
             "source": "preg_match()",
@@ -7002,10 +5216,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Renderer/RectangleRenderer.php#L182-L188",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Renderer/RectangleRenderer.php#L170-L176",
             "snippet": [
                 {
-                    "number": 182,
+                    "number": 170,
                     "focus": false,
                     "runs": [
                         [
@@ -7015,7 +5229,7 @@
                     ]
                 },
                 {
-                    "number": 183,
+                    "number": 171,
                     "focus": false,
                     "runs": [
                         [
@@ -7025,7 +5239,7 @@
                     ]
                 },
                 {
-                    "number": 184,
+                    "number": 172,
                     "focus": false,
                     "runs": [
                         [
@@ -7035,7 +5249,7 @@
                     ]
                 },
                 {
-                    "number": 185,
+                    "number": 173,
                     "focus": true,
                     "runs": [
                         [
@@ -7125,7 +5339,7 @@
                     ]
                 },
                 {
-                    "number": 186,
+                    "number": 174,
                     "focus": false,
                     "runs": [
                         [
@@ -7135,7 +5349,7 @@
                     ]
                 },
                 {
-                    "number": 187,
+                    "number": 175,
                     "focus": false,
                     "runs": [
                         [
@@ -7145,7 +5359,7 @@
                     ]
                 },
                 {
-                    "number": 188,
+                    "number": 176,
                     "focus": false,
                     "runs": [
                         [
@@ -7159,7 +5373,7 @@
         {
             "id": "f-b7a6737e81",
             "file": "src/Renderer/SvgRenderer.php",
-            "line": 217,
+            "line": 227,
             "column": 29,
             "pattern": "/([a-z]+)\\(([^\\)]*)\\)/isU",
             "source": "preg_match_all()",
@@ -7182,10 +5396,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Renderer/SvgRenderer.php#L214-L220",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Renderer/SvgRenderer.php#L224-L230",
             "snippet": [
                 {
-                    "number": 214,
+                    "number": 224,
                     "focus": false,
                     "runs": [
                         [
@@ -7195,7 +5409,7 @@
                     ]
                 },
                 {
-                    "number": 215,
+                    "number": 225,
                     "focus": false,
                     "runs": [
                         [
@@ -7205,7 +5419,7 @@
                     ]
                 },
                 {
-                    "number": 216,
+                    "number": 226,
                     "focus": false,
                     "runs": [
                         [
@@ -7215,7 +5429,7 @@
                     ]
                 },
                 {
-                    "number": 217,
+                    "number": 227,
                     "focus": true,
                     "runs": [
                         [
@@ -7313,7 +5527,7 @@
                     ]
                 },
                 {
-                    "number": 218,
+                    "number": 228,
                     "focus": false,
                     "runs": [
                         [
@@ -7323,7 +5537,7 @@
                     ]
                 },
                 {
-                    "number": 219,
+                    "number": 229,
                     "focus": false,
                     "runs": [
                         [
@@ -7333,7 +5547,7 @@
                     ]
                 },
                 {
-                    "number": 220,
+                    "number": 230,
                     "focus": false,
                     "runs": [
                         [
@@ -7370,7 +5584,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/a9d51dcfbd858d672b0632ebd5592234eac21d51/src/Translation/Locale.php#L40-L46",
+            "permalink": "https://github.com/spipu/html2pdf/blob/4901f29a57837c53001262e25c84dcd2afc3f8ae/src/Translation/Locale.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,

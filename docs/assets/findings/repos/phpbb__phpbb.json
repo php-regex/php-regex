@@ -1,7 +1,7 @@
 {
     "repo": "phpbb/phpbb",
     "github": "phpbb/phpbb",
-    "sha": "57d48094ab62eef843226646496d306d8b77b8cf",
+    "sha": "2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L176-L182",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -206,7 +206,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L177-L183",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L177-L183",
             "snippet": [
                 {
                     "number": 177,
@@ -378,7 +378,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L183-L189",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L183-L189",
             "snippet": [
                 {
                     "number": 183,
@@ -553,7 +553,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L190-L196",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -788,7 +788,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L191-L197",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L191-L197",
             "snippet": [
                 {
                     "number": 191,
@@ -1028,7 +1028,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L198-L204",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L198-L204",
             "snippet": [
                 {
                     "number": 198,
@@ -1200,7 +1200,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L199-L205",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L199-L205",
             "snippet": [
                 {
                     "number": 199,
@@ -1367,7 +1367,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L463-L469",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L463-L469",
             "snippet": [
                 {
                     "number": 463,
@@ -1506,7 +1506,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/develop/create_variable_overview.php#L479-L485",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/develop/create_variable_overview.php#L479-L485",
             "snippet": [
                 {
                     "number": 479,
@@ -1664,7 +1664,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/acp/acp_attachments.php#L1607-L1613",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/acp/acp_attachments.php#L1607-L1613",
             "snippet": [
                 {
                     "number": 1607,
@@ -1832,7 +1832,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/acp/acp_attachments.php#L1611-L1617",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/acp/acp_attachments.php#L1611-L1617",
             "snippet": [
                 {
                     "number": 1611,
@@ -2013,7 +2013,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/bbcode.php#L480-L486",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/bbcode.php#L480-L486",
             "snippet": [
                 {
                     "number": 480,
@@ -2136,186 +2136,6 @@
             ]
         },
         {
-            "id": "f-16ad7ebd1c",
-            "file": "phpBB/includes/functions.php",
-            "line": 2902,
-            "column": 29,
-            "pattern": "#(?<=[\\p{Nd}\\p{L}_])\\*+(?=[\\p{Nd}\\p{L}_])#iu",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#(?<=[\\p{Nd}\\p{L}_])\\*+(?=[\\p{Nd}\\p{L}_])#u",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/functions.php#L2899-L2905",
-            "snippet": [
-                {
-                    "number": 2899,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t$word = str_replace('\\*', '*', preg_quote($word, '#'));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2900,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2901,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t// Replace asterisk(s) inside the pattern, at the start and at the end of it with regexes",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2902,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t$word = preg_replace(array(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?<=",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{Nd}\\p{L}",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?=",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{Nd}\\p{L}",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "iu",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '#^\\*+#', '#\\*+$#'), array('([\\x20]*?|[\\p{Nd}\\p{L}_-]*?)', '[\\p{Nd}\\p{L}_-]*?', '[\\p{Nd}\\p{L}_-]*?'), $word);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2903,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2904,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t// Generate the final substitution",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2905,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t$preg_expr = '#(?<![\\p{Nd}\\p{L}_-])(' . $word . ')(?![\\p{Nd}\\p{L}_-])#iu';",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-96ac26332a",
             "file": "phpBB/includes/functions.php",
             "line": 2924,
@@ -2341,7 +2161,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/functions.php#L2921-L2927",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/functions.php#L2921-L2927",
             "snippet": [
                 {
                     "number": 2921,
@@ -2501,7 +2321,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/functions_user.php#L1035-L1041",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/functions_user.php#L1035-L1041",
             "snippet": [
                 {
                     "number": 1035,
@@ -2665,7 +2485,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/message_parser.php#L434-L440",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/message_parser.php#L434-L440",
             "snippet": [
                 {
                     "number": 434,
@@ -2780,182 +2600,6 @@
             ]
         },
         {
-            "id": "f-8e416c2fd0",
-            "file": "phpBB/includes/message_parser.php",
-            "line": 782,
-            "column": 22,
-            "pattern": "#\\[((?:/)?(?:[a-z]+))#i",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:/)\" at offset 3; it can be removed without changing behavior.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#\\[(/?(?:[a-z]+))#i",
-                "changes": [
-                    "Removed a group that changes nothing."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/message_parser.php#L779-L785",
-            "snippet": [
-                {
-                    "number": 779,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$end_tags = array();",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 780,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$error = false;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 781,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 782,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\tpreg_match_all(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\[",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "((?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $username, $tags);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 783,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\tforeach ($tags[1] as $tag)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 784,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t{",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 785,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t\tif ($tag[0] != '/')",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-2d3be32097",
             "file": "phpBB/includes/message_parser.php",
             "line": 811,
@@ -2976,7 +2620,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/message_parser.php#L808-L814",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/message_parser.php#L808-L814",
             "snippet": [
                 {
                     "number": 808,
@@ -3124,7 +2768,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/message_parser.php#L1095-L1101",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/message_parser.php#L1095-L1101",
             "snippet": [
                 {
                     "number": 1095,
@@ -3308,7 +2952,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/message_parser.php#L1888-L1894",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/message_parser.php#L1888-L1894",
             "snippet": [
                 {
                     "number": 1888,
@@ -3500,7 +3144,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/includes/utf/utf_tools.php#L201-L207",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/utf/utf_tools.php#L201-L207",
             "snippet": [
                 {
                     "number": 201,
@@ -3655,7 +3299,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/ban/type/email.php#L40-L46",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/ban/type/email.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,
@@ -3900,7 +3544,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/cache/driver/base.php#L96-L102",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/cache/driver/base.php#L96-L102",
             "snippet": [
                 {
                     "number": 96,
@@ -4049,7 +3693,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/cache/driver/file.php#L310-L316",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/cache/driver/file.php#L310-L316",
             "snippet": [
                 {
                     "number": 310,
@@ -4198,7 +3842,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/cache/driver/memory.php#L217-L223",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/cache/driver/memory.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -4326,21 +3970,21 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"[\\x1B\\x1B]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '\\x1B' (duplicate)",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"[\\x1B\\x1B]\" at offset 21 holds redundant elements.",
-                    "hint": "Redundant elements: '\\x1B' (duplicate)",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/composer/io/html_output_formatter.php#L50-L56",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/composer/io/html_output_formatter.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -4558,37 +4202,30 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[\\s]*\" and \"[\\n\\r\\t]+\" at offset 5 can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the second quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 15 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 17 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 21 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/driver.php#L1190-L1196",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/driver.php#L1190-L1196",
             "snippet": [
                 {
                     "number": 1190,
@@ -4746,37 +4383,30 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[\\s]*\" and \"[\\n\\r\\t]+\" at offset 5 can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the second quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 15 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 17 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 21 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/driver.php#L1276-L1282",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/driver.php#L1276-L1282",
             "snippet": [
                 {
                     "number": 1276,
@@ -4955,7 +4585,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/mssqlnative.php#L207-L213",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/mssqlnative.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -5114,7 +4744,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/mssqlnative.php#L212-L218",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/mssqlnative.php#L212-L218",
             "snippet": [
                 {
                     "number": 212,
@@ -5254,14 +4884,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 19 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L158-L164",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -5750,7 +5380,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L351-L357",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L351-L357",
             "snippet": [
                 {
                     "number": 351,
@@ -6186,14 +5816,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 4 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L357-L363",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L357-L363",
             "snippet": [
                 {
                     "number": 357,
@@ -6435,7 +6065,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L383-L389",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L383-L389",
             "snippet": [
                 {
                     "number": 383,
@@ -6932,7 +6562,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L391-L397",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L391-L397",
             "snippet": [
                 {
                     "number": 391,
@@ -7384,21 +7014,21 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 4 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 60 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L399-L405",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L399-L405",
             "snippet": [
                 {
                     "number": 399,
@@ -7830,7 +7460,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/oracle.php#L580-L586",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/oracle.php#L580-L586",
             "snippet": [
                 {
                     "number": 580,
@@ -8038,7 +7668,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/db/driver/postgres.php#L345-L351",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/db/driver/postgres.php#L345-L351",
             "snippet": [
                 {
                     "number": 345,
@@ -8247,7 +7877,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/feed/helper.php#L149-L155",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/feed/helper.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -8403,7 +8033,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/feed/helper.php#L157-L163",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/feed/helper.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -8574,7 +8204,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/feed/helper.php#L167-L173",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/feed/helper.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -8722,7 +8352,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/files/upload.php#L263-L269",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/files/upload.php#L263-L269",
             "snippet": [
                 {
                     "number": 263,
@@ -8860,7 +8490,7 @@
                 "limit": 100000
             },
             "subject": "/*/\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/install/helper/database.php#L220-L226",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/install/helper/database.php#L220-L226",
             "snippet": [
                 {
                     "number": 220,
@@ -9012,7 +8642,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/install/helper/iohandler/ajax_iohandler.php#L193-L199",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/install/helper/iohandler/ajax_iohandler.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -9184,7 +8814,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L92-L98",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -9356,7 +8986,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L135-L141",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L135-L141",
             "snippet": [
                 {
                     "number": 135,
@@ -9548,7 +9178,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L139-L145",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L139-L145",
             "snippet": [
                 {
                     "number": 139,
@@ -9695,7 +9325,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/search/backend/fulltext_mysql.php#L221-L227",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/search/backend/fulltext_mysql.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -9942,7 +9572,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/search/backend/fulltext_mysql.php#L1128-L1134",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/search/backend/fulltext_mysql.php#L1128-L1134",
             "snippet": [
                 {
                     "number": 1128,
@@ -10189,7 +9819,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/search/backend/fulltext_postgres.php#L184-L190",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/search/backend/fulltext_postgres.php#L184-L190",
             "snippet": [
                 {
                     "number": 184,
@@ -10436,7 +10066,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/search/backend/fulltext_postgres.php#L1063-L1069",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/search/backend/fulltext_postgres.php#L1063-L1069",
             "snippet": [
                 {
                     "number": 1063,
@@ -10727,24 +10357,12 @@
                     "message": "Without the /u flag, Unicode property \"\\p{N}\" at offset 75 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": {
-                "optimized": "#((?:\\p{L}|\\p{N})+)-((?:\\p{L}|\\p{N})+)(?:-((?:\\p{L}|\\p{N})+))?(?:-((?:\\p{L}|\\p{N})+))?#",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/57d48094ab62eef843226646496d306d8b77b8cf/phpBB/phpbb/search/backend/fulltext_sphinx.php#L762-L768",
+            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/search/backend/fulltext_sphinx.php#L762-L768",
             "snippet": [
                 {
                     "number": 762,

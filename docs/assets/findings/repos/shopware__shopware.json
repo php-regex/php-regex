@@ -1,7 +1,7 @@
 {
     "repo": "shopware/shopware",
     "github": "shopware/shopware",
-    "sha": "e1d085cced1ac267fd0d95cf2906798fb3ccfe27",
+    "sha": "92382e4a3e4ca5d28da7b19c6e038d36fd41d782",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -22,14 +22,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\d\" at offset 21 is covered by \"\\w\".",
-                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/Content/Cms/DataResolver/Element/AbstractCmsElementResolver.php#L181-L187",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/Content/Cms/DataResolver/Element/AbstractCmsElementResolver.php#L181-L187",
             "snippet": [
                 {
                     "number": 181,
@@ -213,7 +213,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/Content/Media/Util/PathHelper.php#L14-L20",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/Content/Media/Util/PathHelper.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -428,7 +428,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/Danger/Rules/RemovedTwigBlocks.php#L28-L34",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/Danger/Rules/RemovedTwigBlocks.php#L28-L34",
             "snippet": [
                 {
                     "number": 28,
@@ -591,7 +591,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/Danger/Rules/RemovedTwigBlocks.php#L29-L35",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/Danger/Rules/RemovedTwigBlocks.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -759,7 +759,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L117-L123",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L117-L123",
             "snippet": [
                 {
                     "number": 117,
@@ -907,7 +907,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L122-L128",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,
@@ -1055,7 +1055,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L126-L132",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L126-L132",
             "snippet": [
                 {
                     "number": 126,
@@ -1203,7 +1203,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L131-L137",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/PHPStan/Rules/Migration/AddColumnRule.php#L131-L137",
             "snippet": [
                 {
                     "number": 131,
@@ -1346,7 +1346,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/StaticAnalyze/print-ignored-errors-by-area.php#L15-L21",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/StaticAnalyze/print-ignored-errors-by-area.php#L15-L21",
             "snippet": [
                 {
                     "number": 15,
@@ -1509,7 +1509,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/Test/AnnotationTagTester.php#L44-L50",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/Test/AnnotationTagTester.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -1619,7 +1619,7 @@
                 "limit": 100000
             },
             "subject": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/DevOps/Test/AnnotationTagTester.php#L187-L193",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/DevOps/Test/AnnotationTagTester.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -1827,7 +1827,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Core/Test/FixtureLoader.php#L54-L60",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Core/Test/FixtureLoader.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -1962,7 +1962,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Storefront/Framework/Media/StorefrontMediaUploader.php#L64-L70",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Storefront/Framework/Media/StorefrontMediaUploader.php#L64-L70",
             "snippet": [
                 {
                     "number": 64,
@@ -2141,7 +2141,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Storefront/Theme/ThemeConfigValueAccessor.php#L253-L259",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Storefront/Theme/ThemeConfigValueAccessor.php#L253-L259",
             "snippet": [
                 {
                     "number": 253,
@@ -2317,7 +2317,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shopware/shopware/blob/e1d085cced1ac267fd0d95cf2906798fb3ccfe27/src/Storefront/Theme/Validator/SCSSValidator.php#L196-L202",
+            "permalink": "https://github.com/shopware/shopware/blob/92382e4a3e4ca5d28da7b19c6e038d36fd41d782/src/Storefront/Theme/Validator/SCSSValidator.php#L196-L202",
             "snippet": [
                 {
                     "number": 196,

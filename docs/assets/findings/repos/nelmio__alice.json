@@ -29,7 +29,7 @@
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
                     "message": "Lazy quantifier \"*?\" in \".*?\" at offset 39 ends the pattern, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],

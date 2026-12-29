@@ -11,7 +11,7 @@ findings_warn: 7
 findings_php: "7.4"
 findings_pcre: "10.33"
 findings_committed: 2025-06-17
-findings_rank: 145
+findings_rank: 148
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "{^\\xEF\\xBB\\xBF|\\x1A}"

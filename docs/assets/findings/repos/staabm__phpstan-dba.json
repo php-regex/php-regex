@@ -1,7 +1,7 @@
 {
     "repo": "staabm/phpstan-dba",
     "github": "staabm/phpstan-dba",
-    "sha": "a28ab3592593f409c5a8ec30efb7b962a65a6ad3",
+    "sha": "27860474542b1b26d03af41a586c46e652904732",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/staabm/phpstan-dba/blob/a28ab3592593f409c5a8ec30efb7b962a65a6ad3/src/DibiReflection/DibiReflection.php#L14-L20",
+            "permalink": "https://github.com/staabm/phpstan-dba/blob/27860474542b1b26d03af41a586c46e652904732/src/DibiReflection/DibiReflection.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/staabm/phpstan-dba/blob/a28ab3592593f409c5a8ec30efb7b962a65a6ad3/src/QueryReflection/QueryReflection.php#L420-L426",
+            "permalink": "https://github.com/staabm/phpstan-dba/blob/27860474542b1b26d03af41a586c46e652904732/src/QueryReflection/QueryReflection.php#L420-L426",
             "snippet": [
                 {
                     "number": 420,
@@ -648,7 +648,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/staabm/phpstan-dba/blob/a28ab3592593f409c5a8ec30efb7b962a65a6ad3/src/QueryReflection/QuerySimulation.php#L169-L175",
+            "permalink": "https://github.com/staabm/phpstan-dba/blob/27860474542b1b26d03af41a586c46e652904732/src/QueryReflection/QuerySimulation.php#L169-L175",
             "snippet": [
                 {
                     "number": 169,

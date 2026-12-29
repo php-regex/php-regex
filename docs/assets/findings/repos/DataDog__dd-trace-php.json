@@ -1,7 +1,7 @@
 {
     "repo": "DataDog/dd-trace-php",
     "github": "DataDog/dd-trace-php",
-    "sha": "8b343a1b5942e9742dc649c70bcc39a6ce52225d",
+    "sha": "ce3d99985ccf331b75463663789bddc4ef5f6ff5",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -22,14 +22,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 33 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/appsec/run-tests-internal.php#L3759-L3765",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/appsec/run-tests-internal.php#L3759-L3765",
             "snippet": [
                 {
                     "number": 3759,
@@ -252,7 +252,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/datadog-setup.php#L970-L976",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/datadog-setup.php#L970-L976",
             "snippet": [
                 {
                     "number": 970,
@@ -467,7 +467,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4115-L4121",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4115-L4121",
             "snippet": [
                 {
                     "number": 4115,
@@ -602,7 +602,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4210-L4216",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4210-L4216",
             "snippet": [
                 {
                     "number": 4210,
@@ -737,7 +737,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-pure.php#L106-L112",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-pure.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -1068,7 +1068,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-sockets.php#L127-L133",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-sockets.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -1404,7 +1404,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-debug-data.php#L701-L707",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-debug-data.php#L701-L707",
             "snippet": [
                 {
                     "number": 701,
@@ -1552,7 +1552,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-filesystem-base.php#L213-L219",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-filesystem-base.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -1716,7 +1716,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/upgrade.php#L2655-L2661",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/upgrade.php#L2655-L2661",
             "snippet": [
                 {
                     "number": 2655,
@@ -1839,254 +1839,6 @@
             ]
         },
         {
-            "id": "f-a1d35c3165",
-            "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php",
-            "line": 1556,
-            "column": 21,
-            "pattern": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#i",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php#L1553-L1559",
-            "snippet": [
-                {
-                    "number": 1553,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1554,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tcase \"\\xA9\".'xyz':  // GPS latitude+longitude+altitude",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1555,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$atom_structure['data'] = $atom_data;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1556,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t\tif (preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\+\\\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\+\\\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\+\\\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $atom_data, $matches)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1557,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t@list($all, $latitude, $longitude, $altitude) = $matches;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1558,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$info['quicktime']['comments']['gps_latitude'][]  = floatval($latitude);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1559,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$info['quicktime']['comments']['gps_longitude'][] = floatval($longitude);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-cc5fe46cc8",
             "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php",
             "line": 1553,
@@ -2112,7 +1864,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1550-L1556",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1550-L1556",
             "snippet": [
                 {
                     "number": 1550,
@@ -2292,7 +2044,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1632-L1638",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1632-L1638",
             "snippet": [
                 {
                     "number": 1632,
@@ -2467,7 +2219,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio.ogg.php#L384-L390",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio.ogg.php#L384-L390",
             "snippet": [
                 {
                     "number": 384,
@@ -2598,7 +2350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v1.php#L68-L74",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v1.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -2775,7 +2527,7 @@
                 "limit": 100000
             },
             "subject": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\u0000",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v2.php#L2057-L2063",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v2.php#L2057-L2063",
             "snippet": [
                 {
                     "number": 2057,
@@ -2995,7 +2747,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/Requests/IDNAEncoder.php#L112-L118",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/Requests/IDNAEncoder.php#L112-L118",
             "snippet": [
                 {
                     "number": 112,
@@ -3150,7 +2902,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2901-L2907",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2901-L2907",
             "snippet": [
                 {
                     "number": 2901,
@@ -3441,7 +3193,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2933-L2939",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2933-L2939",
             "snippet": [
                 {
                     "number": 2933,
@@ -3732,7 +3484,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L558-L564",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L558-L564",
             "snippet": [
                 {
                     "number": 558,
@@ -4023,7 +3775,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L578-L584",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L578-L584",
             "snippet": [
                 {
                     "number": 578,
@@ -4307,7 +4059,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L815-L821",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L815-L821",
             "snippet": [
                 {
                     "number": 815,
@@ -4506,7 +4258,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L824-L830",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L824-L830",
             "snippet": [
                 {
                     "number": 824,
@@ -4677,7 +4429,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L737-L743",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L737-L743",
             "snippet": [
                 {
                     "number": 737,
@@ -4825,7 +4577,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1110-L1116",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1110-L1116",
             "snippet": [
                 {
                     "number": 1110,
@@ -4941,7 +4693,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1124-L1130",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1124-L1130",
             "snippet": [
                 {
                     "number": 1124,
@@ -5041,7 +4793,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1142-L1148",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1142-L1148",
             "snippet": [
                 {
                     "number": 1142,
@@ -5127,28 +4879,16 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in capturing group 4 \"(\\.([^\\.\\\\/]+?)|)\" has an empty alternative at offset 39.",
-                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": {
-                "optimized": "%^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^\\.\\\\/]+?)|))[\\\\/\\.]*$%m",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3671-L3677",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3671-L3677",
             "snippet": [
                 {
                     "number": 3671,
@@ -5395,7 +5135,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3751-L3757",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3751-L3757",
             "snippet": [
                 {
                     "number": 3751,
@@ -5547,7 +5287,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L664-L670",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L664-L670",
             "snippet": [
                 {
                     "number": 664,
@@ -5709,7 +5449,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L749-L755",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L749-L755",
             "snippet": [
                 {
                     "number": 749,
@@ -6027,7 +5767,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L759-L765",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L759-L765",
             "snippet": [
                 {
                     "number": 759,
@@ -6330,7 +6070,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2591-L2597",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2591-L2597",
             "snippet": [
                 {
                     "number": 2591,
@@ -6621,7 +6361,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2623-L2629",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2623-L2629",
             "snippet": [
                 {
                     "number": 2623,
@@ -6912,7 +6652,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-smtp.php#L241-L247",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-smtp.php#L241-L247",
             "snippet": [
                 {
                     "number": 241,
@@ -7078,7 +6818,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L680-L686",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L680-L686",
             "snippet": [
                 {
                     "number": 680,
@@ -7242,7 +6982,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L753-L759",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L753-L759",
             "snippet": [
                 {
                     "number": 753,
@@ -7382,7 +7122,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-wp-xmlrpc-server.php#L6895-L6901",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-wp-xmlrpc-server.php#L6895-L6901",
             "snippet": [
                 {
                     "number": 6895,
@@ -7538,7 +7278,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/comment.php#L2609-L2615",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/comment.php#L2609-L2615",
             "snippet": [
                 {
                     "number": 2609,
@@ -7702,7 +7442,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/embed.php#L885-L891",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/embed.php#L885-L891",
             "snippet": [
                 {
                     "number": 885,
@@ -7893,7 +7633,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2020-L2026",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2020-L2026",
             "snippet": [
                 {
                     "number": 2020,
@@ -8021,7 +7761,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2490-L2496",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2490-L2496",
             "snippet": [
                 {
                     "number": 2490,
@@ -8187,7 +7927,7 @@
                 "limit": 100000
             },
             "subject": "<a-------------------------------------------------------------!>",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2507-L2513",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2507-L2513",
             "snippet": [
                 {
                     "number": 2507,
@@ -8287,7 +8027,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2991-L2997",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2991-L2997",
             "snippet": [
                 {
                     "number": 2991,
@@ -8482,7 +8222,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L4567-L4573",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L4567-L4573",
             "snippet": [
                 {
                     "number": 4567,
@@ -8664,6 +8404,13 @@
             "issues": [
                 {
                     "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"'/!.\" . \"//\" x n Replayed on PCRE2 10.50: preg_match fails from length 18 (backtrack_limit 100000, JIT off). The risky part is: (?:[^`!()\\[\\]{};:'\".,<>«»“”‘’\\s]|(?:[:]\\d+)?/?)+ Hotspot offsets: 53-111 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
+                {
+                    "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
                     "message": "Character class holds \"«\" at offset 76, which without /u is the bytes \\xC2 \\xAB: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
@@ -8673,7 +8420,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\d\" at offset 46 is covered by \"\\w\".",
-                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
@@ -8687,14 +8434,22 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 56 has branches \"[^`!()\\[\\]{};:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L793-L799",
+            "witness": {
+                "prefix": "'/!.",
+                "pump": "//",
+                "suffix": "",
+                "n": 28,
+                "length": 18,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "'/!.////////////////////////////////////////////////////////",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L793-L799",
             "snippet": [
                 {
                     "number": 793,
@@ -8789,7 +8544,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5359-L5365",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5359-L5365",
             "snippet": [
                 {
                     "number": 5359,
@@ -8953,7 +8708,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5364-L5370",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5364-L5370",
             "snippet": [
                 {
                     "number": 5364,
@@ -9101,7 +8856,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5376-L5382",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5376-L5382",
             "snippet": [
                 {
                     "number": 5376,
@@ -9249,7 +9004,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3278-L3284",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3278-L3284",
             "snippet": [
                 {
                     "number": 3278,
@@ -9419,7 +9174,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3282-L3288",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3282-L3288",
             "snippet": [
                 {
                     "number": 3282,
@@ -9514,7 +9269,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3307-L3313",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3307-L3313",
             "snippet": [
                 {
                     "number": 3307,
@@ -9907,7 +9662,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3313-L3319",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3313-L3319",
             "snippet": [
                 {
                     "number": 3313,
@@ -10002,7 +9757,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/src/DDTrace/Integrations/PDO/PDOIntegration.php#L210-L216",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/src/DDTrace/Integrations/PDO/PDOIntegration.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -10097,7 +9852,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/src/DDTrace/Integrations/PDO/PDOIntegration.php#L367-L373",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/src/DDTrace/Integrations/PDO/PDOIntegration.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,
