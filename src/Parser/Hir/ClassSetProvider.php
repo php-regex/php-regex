@@ -546,10 +546,11 @@ final class ClassSetProvider
      * Whether the atom is a class that holds, beside another member, a negated
      * type or POSIX class kept to ASCII: under the properties of Unicode by an
      * option of its own, "(?aW)" for "\W", or by "(?a)"; without them, by the
-     * tables of the locale, where a POSIX class or a property beside it is
-     * what the releases may read apart. "[:^ascii:]" and "[:^xdigit:]" are of
-     * ASCII with no option: any other POSIX class beside them counts, and any
-     * member under "(?aT)", which keeps the digits to ASCII.
+     * tables of the locale. There it may be read apart beside a POSIX class,
+     * and beside a property in a class that holds a caret, which may negate it
+     * from behind "\E" or a space. "[:^ascii:]" is of ASCII with no option,
+     * and any other POSIX class beside it counts. Under "(?aT)", which keeps
+     * the digits to ASCII, it is read apart as "[:^digit:]" is.
      */
     private static function holdsANegatedClassKeptToAscii(string $atom, string $modifiers, bool $ucp): bool
     {
@@ -557,14 +558,14 @@ final class ClassSetProvider
             return false;
         }
 
-        if (substr_count($atom, '[:') > 1 && (str_contains($atom, '[:^ascii:]') || str_contains($atom, '[:^xdigit:]'))) {
+        if (substr_count($atom, '[:') > 1 && str_contains($atom, '[:^ascii:]')) {
             return true;
         }
 
         $all = str_contains(str_replace(['aD', 'aS', 'aW', 'aP', 'aT'], '', $modifiers), 'a');
-        $isBesideASet = 1 === LibraryPcre::match('/\[:|\\\\[pP]/', $atom);
+        $isReadApart = str_contains($atom, '[:') || (str_contains($atom, '^') && 1 === LibraryPcre::match('/\\\\[pP]/', $atom));
         foreach (['aD' => '\\\\D', 'aS' => '\\\\S', 'aW' => '\\\\W', 'aP' => '\[:\^', 'aT' => '\[:\^(?:ascii|x?digit):'] as $option => $spelling) {
-            if (($ucp ? $all || str_contains($modifiers, $option) : $isBesideASet) && 1 === LibraryPcre::match('/'.$spelling.'/', $atom)) {
+            if (($ucp ? $all || str_contains($modifiers, $option) : $isReadApart) && 1 === LibraryPcre::match('/'.$spelling.'/', $atom)) {
                 return true;
             }
         }

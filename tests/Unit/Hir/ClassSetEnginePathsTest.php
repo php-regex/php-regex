@@ -401,28 +401,33 @@ final class ClassSetEnginePathsTest extends TestCase
     }
 
     /**
-     * Up to 10.42 the JIT misreads "[:graph:]" beside another class: no POSIX
-     * class beside "[:^ascii:]" is known for a release on the other side of
-     * 10.45.
+     * Beside another POSIX class "[:^ascii:]" is known for no release on the
+     * other side of 10.45: up to 10.42 the JIT finds a tab in
+     * "[[:^ascii:][:graph:]]", which no other engine does.
+     *
+     * @param bool $isMisread whether that JIT finds the tab
      */
     #[Test]
     #[DataProvider('providePosixClassesBesideAllButAscii')]
-    public function test_a_posix_class_beside_all_but_ascii_is_read_for_its_own_release(string $atom, int $held): void
+    public function test_a_posix_class_beside_all_but_ascii_is_read_for_its_own_release(string $atom, bool $isMisread): void
     {
-        $holds = PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember);
-        $this->assertSame([1, 0], [preg_match('/(*NO_JIT)^'.$atom.'$/u', mb_chr($held, 'UTF-8')), preg_match('/(*NO_JIT)^'.$atom.'$/u', "\t")]);
+        $this->assertSame([1, 0], [preg_match('/(*NO_JIT)^'.$atom.'$/u', "\u{101}"), preg_match('/(*NO_JIT)^'.$atom.'$/u', "\t")]);
+        if (self::runsTheJit()) {
+            $this->assertSame($isMisread && !PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, preg_match('/^'.$atom.'$/u', "\t"));
+        }
 
-        $this->assertNull(ClassSetProvider::query($atom, true, '', target: new PcreTarget(80300, $holds ? '10.42' : '10.50')));
+        $other = PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember) ? '10.42' : '10.50';
+        $this->assertNull(ClassSetProvider::query($atom, true, '', target: new PcreTarget(80300, $other)));
     }
 
     /**
-     * @return iterable<string, array{atom: string, held: int}>
+     * @return iterable<string, array{atom: string, isMisread: bool}>
      */
     public static function providePosixClassesBesideAllButAscii(): iterable
     {
-        yield 'what is drawn' => ['atom' => '[[:^ascii:][:graph:]]', 'held' => 0x101];
-        yield 'what is drawn, and the space' => ['atom' => '[[:^ascii:][:print:]]', 'held' => 0x101];
-        yield 'a letter or a digit' => ['atom' => '[[:^ascii:][:alnum:]_-]', 'held' => 0x101];
+        yield 'what is drawn' => ['atom' => '[[:^ascii:][:graph:]]', 'isMisread' => true];
+        yield 'what is drawn, and the space' => ['atom' => '[[:^ascii:][:print:]]', 'isMisread' => true];
+        yield 'a letter or a digit' => ['atom' => '[[:^ascii:][:alnum:]_-]', 'isMisread' => false];
     }
 
     /**
@@ -496,6 +501,7 @@ final class ClassSetEnginePathsTest extends TestCase
         yield 'a type another option leaves to Unicode' => ['atom' => '[\Wk]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'iaD', 'held' => 0x6B, 'missed' => 0x660];
         yield 'a POSIX class another option leaves to Unicode' => ['atom' => '[[:^print:]x]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'aS', 'held' => 0x78, 'missed' => 0x660];
         yield 'all but ASCII, beside a letter' => ['atom' => '[[:^ascii:]a]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x62];
+        yield 'a type beside a property, without the properties of Unicode' => ['atom' => '[\W\p{L}]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x31];
         yield 'a type no option keeps to ASCII' => ['atom' => '[\Wk]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i', 'held' => 0x6B, 'missed' => 0x660];
     }
 
