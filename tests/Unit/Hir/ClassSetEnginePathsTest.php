@@ -363,31 +363,41 @@ final class ClassSetEnginePathsTest extends TestCase
     }
 
     /**
-     * "[:^ascii:]" is kept to ASCII by no option, and before 10.45 loses what
-     * it holds past U+00FF before "[:ascii:]": the two of them are every
-     * character, and all but them none.
+     * "[:^ascii:]" is kept to ASCII by no option, and "[:^digit:]" by one of
+     * its own: before 10.45 each loses what it holds past U+00FF beside a
+     * class of ASCII alone.
      */
     #[Test]
-    #[DataProvider('provideClassesOfAllButAscii')]
-    public function test_all_but_ascii_beside_ascii_is_read_for_its_own_release(string $atom, bool $negated): void
+    #[DataProvider('provideClassesOfAsciiAndAllButAscii')]
+    public function test_a_class_of_ascii_beside_all_but_one_is_read_for_its_own_release(string $atom, string $modifiers, bool $negated): void
     {
         $holds = $negated !== PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember);
-        $pattern = '/^'.$atom.'$/u';
-        $this->assertSame([$holds ? 1 : 0, $negated ? 0 : 1], [preg_match($pattern, "\u{101}"), preg_match($pattern, 'a')], 'PCRE2 '.\PCRE_VERSION);
+        $pattern = '/'.('' === $modifiers ? '' : '(?'.$modifiers.')').'^'.$atom.'$/u';
+        $this->assertSame('' === $modifiers || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
+        // The running engine is asked for the set.
+        if ('' !== $modifiers) {
+            $this->requiresPcre2('10.43', 'The ASCII options');
+        }
+        $this->assertSame([$holds ? 1 : 0, $negated ? 0 : 1], [preg_match($pattern, "\u{101}"), preg_match($pattern, '1')], 'PCRE2 '.\PCRE_VERSION);
 
-        $own = ClassSetProvider::query($atom, true, '', target: PcreTarget::runtime());
-        $this->assertSame([$holds, !$negated], [$own?->contains(0x101), $own?->contains(0x61)]);
+        $own = ClassSetProvider::query($atom, true, $modifiers, target: PcreTarget::runtime());
+        $this->assertSame([$holds, !$negated], [$own?->contains(0x101), $own?->contains(0x31)]);
         $other = PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember) ? '10.44' : '10.50';
-        $this->assertNull(ClassSetProvider::query($atom, true, '', target: new PcreTarget(80400, $other)));
+        $this->assertNull(ClassSetProvider::query($atom, true, $modifiers, target: new PcreTarget(80400, $other)));
     }
 
     /**
-     * @return iterable<string, array{atom: string, negated: bool}>
+     * @return iterable<string, array{atom: string, modifiers: string, negated: bool}>
      */
-    public static function provideClassesOfAllButAscii(): iterable
+    public static function provideClassesOfAsciiAndAllButAscii(): iterable
     {
-        yield 'all but ASCII, and ASCII' => ['atom' => '[[:^ascii:][:ascii:]]', 'negated' => false];
-        yield 'all but the two' => ['atom' => '[^[:^ascii:][:ascii:]]', 'negated' => true];
+        yield 'all but ASCII, and ASCII' => ['atom' => '[[:^ascii:][:ascii:]]', 'modifiers' => '', 'negated' => false];
+        yield 'neither all but ASCII, nor ASCII' => ['atom' => '[^[:^ascii:][:ascii:]]', 'modifiers' => '', 'negated' => true];
+        yield 'all but a digit, and ASCII' => ['atom' => '[[:^digit:][:ascii:]]', 'modifiers' => 'aT', 'negated' => false];
+        yield 'all but a digit, and a digit' => ['atom' => '[[:^digit:][:digit:]]', 'modifiers' => 'aT', 'negated' => false];
+        yield 'all but ASCII, and a digit' => ['atom' => '[[:^ascii:][:digit:]]', 'modifiers' => 'aT', 'negated' => false];
+        yield 'all but a hex digit, and a hex digit' => ['atom' => '[[:^xdigit:][:xdigit:]]', 'modifiers' => 'aT', 'negated' => false];
+        yield 'neither all but a digit, nor a hex digit' => ['atom' => '[^[:^digit:][:xdigit:]]', 'modifiers' => 'aT', 'negated' => true];
     }
 
     /**
@@ -460,6 +470,8 @@ final class ClassSetEnginePathsTest extends TestCase
         yield 'a type another option leaves to Unicode' => ['atom' => '[\Wk]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'iaD', 'held' => 0x6B, 'missed' => 0x660];
         yield 'a POSIX class another option leaves to Unicode' => ['atom' => '[[:^print:]x]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'aS', 'held' => 0x78, 'missed' => 0x660];
         yield 'all but ASCII, beside a letter' => ['atom' => '[[:^ascii:]a]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x62];
+        yield 'all but ASCII, and a letter or a digit' => ['atom' => '[[:^ascii:][:alnum:]_-]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x21];
+        yield 'a type beside a property, without the properties of Unicode' => ['atom' => '[\W\p{L}]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x31];
         yield 'a type no option keeps to ASCII' => ['atom' => '[\Wk]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i', 'held' => 0x6B, 'missed' => 0x660];
     }
 

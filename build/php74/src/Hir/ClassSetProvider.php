@@ -560,11 +560,13 @@ final class ClassSetProvider
 
     /**
      * Whether the atom is a class that holds, beside another member, a negated
-     * type or POSIX class kept to ASCII: by an option in force, or, without
-     * the properties of Unicode, by the tables of the locale, where a POSIX
-     * class or a property beside it is what the releases read apart.
-     * "[:^ascii:]" and "[:^xdigit:]" are kept to it by no option, and read
-     * apart beside a POSIX class.
+     * type or POSIX class kept to ASCII: under the properties of Unicode by an
+     * option of its own, "(?aW)" for "\W", or by "(?a)"; without them, by the
+     * tables of the locale. There it is read apart beside a POSIX class, and
+     * in a negated class beside a property too. "[:^ascii:]" and
+     * "[:^xdigit:]" are of ASCII under any option: without one the first is
+     * read apart beside "[:ascii:]" alone, and "(?aT)", which keeps the digits
+     * to it, has both read apart as "[:^digit:]" is.
      */
     private static function holdsANegatedClassKeptToAscii(string $atom, string $modifiers, bool $ucp): bool
     {
@@ -572,13 +574,14 @@ final class ClassSetProvider
             return false;
         }
 
-        if (substr_count($atom, '[:') > 1 && (false !== strpos($atom, '[:^ascii:]') || false !== strpos($atom, '[:^xdigit:]'))) {
+        if (false !== strpos($atom, '[:^ascii:]') && false !== strpos($atom, '[:ascii:]')) {
             return true;
         }
 
         $all = false !== strpos(str_replace(['aD', 'aS', 'aW', 'aP', 'aT'], '', $modifiers), 'a');
-        foreach (['aD' => '\\D', 'aS' => '\\S', 'aW' => '\\W', 'aP' => '[:^'] as $option => $spelling) {
-            if (false !== strpos($atom, $spelling) && ($ucp ? $all || false !== strpos($modifiers, $option) : 1 === LibraryPcre::match('/\[:|\\\\[pP]/', $atom))) {
+        $isReadApart = false !== strpos($atom, '[:') || 1 === LibraryPcre::match('/^\[\^.*\\\\[pP]/s', $atom);
+        foreach (['aD' => '\\\\D', 'aS' => '\\\\S', 'aW' => '\\\\W', 'aP' => '\[:\^', 'aT' => '\[:\^(?:ascii|x?digit):'] as $option => $spelling) {
+            if (($ucp ? $all || false !== strpos($modifiers, $option) : $isReadApart) && 1 === LibraryPcre::match('/'.$spelling.'/', $atom)) {
                 return true;
             }
         }
