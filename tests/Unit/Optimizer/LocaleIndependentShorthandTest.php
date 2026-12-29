@@ -236,8 +236,8 @@ final class LocaleIndependentShorthandTest extends TestCase
 
         $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.50', 'max_pattern_length' => 1_000_000]);
         $this->assertLinearTime(static function (int $size) use ($parser): void {
-            RewriteHazards::readsWordsByTheLocale($parser->parse('/'.str_repeat('(?aP)', $size).'\w/u'), true);
-        }, 8_000, 'the options of a pattern');
+            RewriteHazards::readsWordsByTheLocale($parser->parse('/(?'.str_repeat('aP', $size).')\w/u'), true);
+        }, 32_000, 'the options of a pattern');
     }
 
     /**
@@ -276,6 +276,10 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a character written by its octal number' => ['pattern' => '/(*UTF)x(?:\o{240})?\S+/', 'shorter' => '/(*UTF)x\o{240}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a character written by three octal digits' => ['pattern' => '/(*UTF)x(?:\240)?\S+/', 'shorter' => '/(*UTF)x\240?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a character written by its code point' => ['pattern' => '/(*UTF)x(?:\N{U+A0})?\S+/', 'shorter' => '/(*UTF)x\N{U+A0}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a class of a letter by its number' => ['pattern' => '/(*UTF)x(?:[\x{E9}])+\W+/', 'shorter' => '/(*UTF)x[\x{E9}]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'a class of a letter by its code point' => ['pattern' => '/(*UTF)x(?:[\N{U+E9}])+\W+/', 'shorter' => '/(*UTF)x[\N{U+E9}]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'a class of three octal digits' => ['pattern' => '/(*UTF)x(?:[\240])+\S+/', 'shorter' => '/(*UTF)x[\240]+\S+/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a class of an octal number and a tab' => ['pattern' => '/(*UTF)x(?:[\o{240}\t])+\S+/', 'shorter' => '/(*UTF)x[\o{240}\t]+\S+/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'what keeps a repeat of letters from the type' => ['pattern' => '/(*UTF)x[éè]+(?:y|z){0}\W+/', 'shorter' => '/(*UTF)x[éè]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
         yield 'what keeps a repeat of spaces from the type' => ['pattern' => '/(*UTF)x[\s]+(?:y|z){0}\S+/', 'shorter' => '/(*UTF)x[\s]+\S+/', 'subject' => "x \u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a horizontal space in a group of its own' => ['pattern' => '/(*UTF)x(?:\h)+\w/', 'shorter' => '/(*UTF)x\h+\w/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
