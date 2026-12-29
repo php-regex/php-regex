@@ -110,6 +110,8 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'classes that go on out of the group of a word' => ['pattern' => '/(?:0x[a-f][a-f])[a-f][a-f]/', 'optimized' => '/0x[a-f]{4}/', 'subject' => '0xcafe'];
         yield 'groups that go on out of the group of a word' => ['pattern' => '/^(?:ab(?:\d|cd)(?:\d|cd))(?:\d|cd)(?:\d|cd)$/', 'optimized' => '/^ab(?:\d|cd){4}$/', 'subject' => 'ab1cd2cd'];
         yield 'digits in two groups' => ['pattern' => '/^(?:(?:FR\d\d)\d)\d$/', 'optimized' => '/^FR\d{4}$/', 'subject' => 'FR2026'];
+        yield 'captures that go on out of the group of a word' => ['pattern' => '/^(?:\d\d\d\dx(\d)(\d))(\d)(\d)$/', 'optimized' => '/^\d{4}x(\d)(\d)(\d)(\d)$/', 'subject' => '1234x5678'];
+        yield 'edges that go on out of the group of a word' => ['pattern' => '/^(?:\d\d\d\dx\b\b)\b\b-/', 'optimized' => '/^\d{4}x\b\b\b\b-/', 'subject' => '1234x-y'];
         yield 'a backslash that says nothing beside a repeat written shorter' => ['pattern' => '/(?:\%é+){1,}/', 'optimized' => '/(?:%é+)+/', 'subject' => 'x%éé%é'];
         yield 'a flag that goes, with a newline before the delimiter' => ['pattern' => "\n /\\d-/i", 'optimized' => "\n /\\d-/", 'subject' => '1-'];
         yield 'one with a newline after it' => ['pattern' => "/\\d-/im\n", 'optimized' => "/\\d-/\n", 'subject' => '1-'];
