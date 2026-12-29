@@ -52,6 +52,11 @@ final class LayoutSplicer
     private bool $shortens = false;
 
     /**
+     * Whether a bracket of the delimiter that a part leaves alone is escaped.
+     */
+    private bool $balances = false;
+
+    /**
      * The source of the pattern spliced.
      */
     private ?string $source = null;
@@ -75,35 +80,18 @@ final class LayoutSplicer
             return null;
         }
 
-        $this->printer->open($original);
-        $this->source = $original->source;
         $this->shortens = $shorten;
-        $edits = [];
-        $this->diff($original->pattern, $rewritten->pattern, $edits);
-        usort($edits, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
-
-        $body = '';
-        $written = 0;
-        foreach ($edits as [$start, $end, $text]) {
-            // A repeat may end past the "\E" of its last character, "\Qab\E{1}":
-            // written over, it would leave the quote open.
-            if (!self::closesItsQuotes(substr($original->source, $start, $end - $start))) {
-                return null;
-            }
-
-            $body .= substr($original->source, $written, $start - $written).$text;
-            $written = $end;
-        }
-        $body .= substr($original->source, $written);
-        $spliced = fn (string $body): ?string => $this->readAs(self::withWholeCharacters($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $original->source), $rewritten);
-
-        // The end of a quote nothing opened says nothing: "\Eab" is "ab". It
-        // stays where the pattern reads otherwise without it, "\1\E2".
-        if ($shorten && str_contains($body, '\\E') && !str_contains($original->source, '\\Q')) {
-            return $spliced((string) LibraryPcre::replace('/\\\\E|(\\\\.)/s', '$1', $body)) ?? $spliced($body);
+        $this->balances = false;
+        $spliced = $this->spliced($original, $original->source, $rewritten);
+        if (null !== $spliced || $original->delimiter === Delimiters::closing($original->delimiter)) {
+            return $spliced;
         }
 
-        return $spliced($body);
+        // PHP counts the brackets of the delimiter in the text: "[{|}~]" holds
+        // a pair, and "[{-~]" one alone, to be escaped.
+        $this->balances = true;
+
+        return $this->spliced($original, $original->source, $rewritten);
     }
 
     /**
@@ -118,14 +106,48 @@ final class LayoutSplicer
         return $this->readAs(self::withWholeCharacters($pattern->accept(PatternPrinter::shortened()), $original->source ?? ''), $rewritten);
     }
 
+    private function spliced(RegexNode $original, string $source, RegexNode $rewritten): ?string
+    {
+        $this->printer->open($original);
+        $this->source = $source;
+        $isExtended = str_contains($original->flags, 'x');
+        $edits = [];
+        $this->diff($original->pattern, $rewritten->pattern, $edits);
+        usort($edits, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+
+        $body = '';
+        $written = 0;
+        foreach ($edits as [$start, $end, $text]) {
+            // A repeat may end past the "\E" of its last character, "\Qab\E{1}":
+            // written over, it would leave the quote open.
+            if (!self::closesItsQuotes(substr($source, $start, $end - $start), $isExtended)) {
+                return null;
+            }
+
+            $body .= substr($source, $written, $start - $written).$text;
+            $written = $end;
+        }
+        $body .= substr($source, $written);
+        $spliced = fn (string $body): ?string => $this->readAs(self::withWholeCharacters($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $source), $rewritten);
+
+        // The end of a quote nothing opened says nothing: "\Eab" is "ab". It
+        // stays where the pattern reads otherwise without it, "\1\E2".
+        if ($this->shortens && str_contains($body, '\\E') && !str_contains($source, '\\Q')) {
+            return $spliced((string) LibraryPcre::replace('/\\\\E|(\\\\.)/s', '$1', $body)) ?? $spliced($body);
+        }
+
+        return $spliced($body);
+    }
+
     /**
      * Whether each quote a part of the source opens ends in it, and each it
-     * ends starts there: "\\\\Entity" holds none, a backslash and a letter.
+     * ends starts there. "\\Entity" holds none, a backslash and a letter, nor
+     * does a comment, "(?# App\Entity)" or "# App\Entity" under x.
      */
-    private static function closesItsQuotes(string $part): bool
+    private static function closesItsQuotes(string $part, bool $isExtended): bool
     {
         return (!str_contains($part, '\\Q') && !str_contains($part, '\\E'))
-            || 1 === LibraryPcre::match('~\A(?:[^\\\\]++|\\\\Q(?:[^\\\\]++|\\\\(?!E))*+\\\\E|\\\\[^QE])*+\z~s', $part);
+            || 1 === LibraryPcre::match('~\A(?:[^\\\\#(]++|\\\\Q(?:[^\\\\]++|\\\\(?!E))*+\\\\E|\\\\[^QE]|\(\?\#[^)]*+\)|\(|\#'.($isExtended ? '[^\n]*+' : '').')*+\z~s', $part);
     }
 
     /**
@@ -231,8 +253,8 @@ final class LayoutSplicer
             return;
         }
 
-        $text = $this->printer->part($after);
-        if ($text === $this->printer->part($before)) {
+        $text = $this->printer->part($after, $this->balances);
+        if ($text === $this->printer->part($before, $this->balances)) {
             $this->keep($before, $edits);
 
             return;
@@ -253,7 +275,7 @@ final class LayoutSplicer
             return;
         }
 
-        $text = $this->printer->part($node);
+        $text = $this->printer->part($node, $this->balances);
         if (\strlen($text) < $node->getEndPosition() - $node->getStartPosition()) {
             $edits[] = [$node->getStartPosition(), $node->getEndPosition(), $text];
         }
@@ -275,6 +297,9 @@ final class LayoutSplicer
         $after = $sequence ? self::items($after) : array_values($after);
         $countBefore = \count($before);
         $countAfter = \count($after);
+        if (!$sequence && $countAfter < $countBefore) {
+            $after = $this->branchesKept($before, $after);
+        }
         // Reverse positions let nextKept discard passed occurrences once,
         // including when the same object appears more than once in a list.
         $positions = [];
@@ -296,16 +321,82 @@ final class LayoutSplicer
             $j = $nextJ + 1;
         }
 
+        $last = null;
         foreach ($runs as [$runBefore, $runAfter, $kept]) {
-            if ([] !== $runBefore) {
+            if ([] !== $runBefore && [] === $runAfter && !$sequence) {
+                $edits[] = self::branchesGone($last, $runBefore, $kept);
+            } elseif ([] !== $runBefore) {
                 $this->diffRun($runBefore, $runAfter, $sequence, $edits);
             }
             if (null !== $kept) {
                 $this->keep($kept, $edits);
             }
+            $last = $kept;
         }
 
         return true;
+    }
+
+    /**
+     * The branches of a rewrite that left some out, each it wrote again as
+     * it was, "ab" for "a" then "b", being the one that stood there.
+     *
+     * @param list<NodeInterface> $before
+     * @param list<NodeInterface> $after
+     *
+     * @return list<NodeInterface>
+     */
+    private function branchesKept(array $before, array $after): array
+    {
+        $write = fn (NodeInterface $branch): string => trim($this->printer->part($branch, $this->balances));
+        $stood = [];
+        $written = [];
+        foreach (array_reverse($before) as $branch) {
+            $stood[spl_object_id($branch)] = true;
+            $written['~'.$write($branch)] = $branch;
+        }
+
+        return array_map(static fn (NodeInterface $branch): NodeInterface => isset($stood[spl_object_id($branch)]) ? $branch : $written['~'.$write($branch)] ?? $branch, $after);
+    }
+
+    /**
+     * The edit that takes branches out, each with a "|": up to the branch
+     * after them, or from the one before where they are the last.
+     *
+     * @param non-empty-list<NodeInterface> $gone
+     *
+     * @return array{int, int, string}
+     */
+    private static function branchesGone(?NodeInterface $before, array $gone, ?NodeInterface $after): array
+    {
+        [$start, $end] = self::spanOf($gone);
+        if (null !== $after) {
+            return [$start, self::spanOf([$after])[0], ''];
+        }
+
+        return [null === $before ? $start : self::spanOf([$before])[1], $end, ''];
+    }
+
+    /**
+     * Where the first of the branches starts and the last one ends: a
+     * sequence goes from a "|" to the next, with the space x skips.
+     *
+     * @param non-empty-list<NodeInterface> $branches
+     *
+     * @return array{int, int}
+     */
+    private static function spanOf(array $branches): array
+    {
+        $first = $branches[0];
+        $last = $branches[\count($branches) - 1];
+        if ($first instanceof SequenceNode && [] !== $first->children) {
+            $first = $first->children[array_key_first($first->children)];
+        }
+        if ($last instanceof SequenceNode && [] !== $last->children) {
+            $last = $last->children[array_key_last($last->children)];
+        }
+
+        return [$first->getStartPosition(), $last->getEndPosition()];
     }
 
     /**
@@ -367,7 +458,7 @@ final class LayoutSplicer
             $start = $changed[0]->getStartPosition();
             $end = $changed[\count($changed) - 1]->getEndPosition();
         }
-        $edits[] = [$start, $end, [] === $after ? '' : $this->printer->part($sequence ? new SequenceNode($after, $start, $end) : new AlternationNode($after, $start, $end))];
+        $edits[] = [$start, $end, [] === $after ? '' : $this->printer->part($sequence ? new SequenceNode($after, $start, $end) : new AlternationNode($after, $start, $end), $this->balances)];
     }
 
     /**

@@ -102,6 +102,74 @@ final class ExtendedLayoutTest extends TestCase
             'expected' => "/ ^ a\\ b\\\\ # quoted\n     \\d $/x",
             'subject' => 'a b\\7',
         ];
+
+        // PCRE reads no quote in a comment.
+        yield 'a comment that names a class whose name starts with E' => [
+            'pattern' => "/\n\t(?: foo\\d  # App\\Entity\n\t)  # c\n\tbar/x",
+            'expected' => "/\n\tfoo\\d  # App\\Entity\n  # c\n\tbar/x",
+            'subject' => 'foo1bar',
+        ];
+
+        yield 'one whose name starts with Q' => [
+            'pattern' => "/\n\t(?: a | b # App\\Query\n\t){1,}  # c\n\tbar/x",
+            'expected' => "/\n\t(?: a | b # App\\Query\n\t)+  # c\n\tbar/x",
+            'subject' => 'babar',
+        ];
+
+        yield 'a comment between brackets that names one' => [
+            'pattern' => "/\n\t(?: foo\\d (?# App\\Entity) )  # c\n\tbar/x",
+            'expected' => "/\n\tfoo\\d (?# App\\Entity)  # c\n\tbar/x",
+            'subject' => 'foo1bar',
+        ];
+
+        yield 'a number sign in a class before one' => [
+            'pattern' => "/\n\t(?: [#\\d]  # App\\Entity\n\t)  # c\n\tbar/x",
+            'expected' => "/\n\t[#\\d]  # App\\Entity\n  # c\n\tbar/x",
+            'subject' => '#bar',
+        ];
+
+        // "|" stood between "{" and "}" in the class, which PHP counted as a pair.
+        yield 'a range that takes in one brace of the delimiter' => [
+            'pattern' => "{\n\t[{|}~]b   # c\n\t|d   # e\n}x",
+            'expected' => "{\n\t[\\{-~]b   # c\n\t|d   # e\n}x",
+            'subject' => '|b',
+        ];
+
+        yield 'one that takes in a parenthesis of the delimiter' => [
+            'pattern' => "(\n\t[()*+]b   # c\n\t|(?:d{1})e   # e\n)x",
+            'expected' => "(\n\t[\\(-+]b   # c\n\t|de   # e\n)x",
+            'subject' => '*b',
+        ];
+
+        yield 'one that takes in an angle bracket of the delimiter' => [
+            'pattern' => "<\n\t[;<=>]b   # c\n\t|d   # e\n>x",
+            'expected' => "<\n\t[;-\\>]b   # c\n\t|d   # e\n>x",
+            'subject' => '=b',
+        ];
+
+        yield 'the last branch held by the one before it' => [
+            'pattern' => "/\n\tfoo\\d   # word\n\t| \\s\n\t| [\\r\\n]\n/x",
+            'expected' => "/\n\tfoo\\d   # word\n\t| \\s\n/x",
+            'subject' => "\r",
+        ];
+
+        yield 'the first branch held by the one after it' => [
+            'pattern' => "/^(?:\n\t  [\\r\\n]\n\t| \\s\n\t| foo\\d   # word\n)$/x",
+            'expected' => "/^(?:\n\t  \\s\n\t| foo\\d   # word\n)$/x",
+            'subject' => "\r",
+        ];
+
+        yield 'two branches between others, written alike' => [
+            'pattern' => "/^(?:\n\t  \\d\\d   # two\n\t| ab\n\t| ab\n\t| ab\n\t| foo\\d   # word\n)$/x",
+            'expected' => "/^(?:\n\t  \\d\\d   # two\n\t| ab\n\t| foo\\d   # word\n)$/x",
+            'subject' => 'ab',
+        ];
+
+        yield 'a branch held by another on the same line' => [
+            'pattern' => "/^(?: \\w | [ab] | xy )$ # one\n/x",
+            'expected' => "/^(?: \\w | xy )$ # one\n/x",
+            'subject' => 'xy',
+        ];
     }
 
     #[Test]

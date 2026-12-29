@@ -605,12 +605,19 @@ final class PatternPrinter extends AbstractNodeVisitor
      * One node on its own, as the pattern the printer was opened on would
      * write it under the modifiers it starts with: a node of that pattern, or
      * one written in its place that holds some of them.
+     *
+     * @param bool $isBalanced whether a bracket of the delimiter that pairs with none in the node is
+     *                         escaped: "[{-~]" is "[\{-~]" between braces
      */
-    public function part(NodeInterface $node): string
+    public function part(NodeInterface $node, bool $isBalanced = false): string
     {
-        $this->flags = $this->opened->flags ?? '';
+        $write = function () use ($node): string {
+            $this->flags = $this->opened->flags ?? '';
 
-        return $node->accept($this);
+            return $node->accept($this);
+        };
+
+        return $isBalanced ? $this->endingWhereWritten($write(), $write) : $write();
     }
 
     /**

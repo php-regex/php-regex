@@ -521,14 +521,18 @@ CHANGELOG
  * `optimize()` gives in one call what it needed two for: `/(?:ab){1}c/`
    becomes `/abc/`, no longer `/(?:ab)c/`, `/a{2}(?:ab)/` becomes `/a{3}b/`,
    no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`:
-   what a rewrite leaves is read once more by those made before it. What
-   `factorize` writes is not: `/abc|abd/` is given as `/ab(?:c|d)/`.
+   what a rewrite leaves is read once more by those made before it. Two
+   things are not: what `factorize` writes, `/abc|abd/` being given as
+   `/ab(?:c|d)/`, and what is left once the check refused a part.
    A count written `{3,3}` is written `{3}`. The whitespace before the
    delimiter and after the modifiers stays, a flag that goes included.
  * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
    that is no UTF-8: the spaces between the letters beside such a byte were
    dropped. Those of a group whose brackets go still go with them, as in any
-   pattern: `/(?:a b){1} c/x` becomes `/ab c/x`.
+   pattern: `/(?:a b){1} c/x` becomes `/ab c/x`. So it does under a bracket
+   delimiter, where a class that no longer holds both brackets has one
+   escaped, `[{|}~]` becoming `[\{-~]` between braces, beside a comment that
+   names `App\Entity`, and where a branch goes, its `|` with it.
  * The option `simplify`, on by default, takes out what says nothing: a
    member of a class the others hold, `[\s\t]` becoming `\s` and `[a-fA-F-]`
    under `i` `[a-f-]`; the brackets around one type, property, letter or
