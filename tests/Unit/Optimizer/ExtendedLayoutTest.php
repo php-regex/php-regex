@@ -201,12 +201,6 @@ final class ExtendedLayoutTest extends TestCase
             'subject' => 'cd ',
         ];
 
-        yield 'one that starts on a byte that is no white space' => [
-            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?:\0ab | cd )\n\t| xy\n)$/x",
-            'expected' => "/^(?:\n\t  foo\\d\n\t| \0ab | cd\n\t| xy\n)$/x",
-            'subject' => "\0ab",
-        ];
-
         yield 'a group between a reference and a digit' => [
             'pattern' => "/^\n\t(['\"])   # quote\n\t(?:\\1)0   # zero\n\t[b]$/x",
             'expected' => "/^\n\t(['\"])   # quote\n\t(?:\\1)0   # zero\n\tb$/x",
@@ -232,6 +226,28 @@ final class ExtendedLayoutTest extends TestCase
         $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern);
 
         $this->assertSame($pattern, $result->original);
+        $this->assertSame($expected, $result->optimized);
+    }
+
+    /**
+     * The white space before the first branch of a group stays where the
+     * group stood. A NUL is none: PCRE reads it as a character under x too.
+     */
+    #[Test]
+    public function test_a_group_that_opens_on_a_nul_gives_its_branches_in_place(): void
+    {
+        $pattern = "/^(?: x\\d | (?:\0ab | cd ) | xy )$/x";
+        $expected = "/^(?: x\\d | \0ab | cd | xy )$/x";
+        if (\PHP_VERSION_ID >= 80200) {
+            // PHP 8.1 refuses a pattern that holds one.
+            foreach ([$pattern, $expected] as $spelling) {
+                $this->assertSame(1, preg_match($spelling, "\0ab"));
+                $this->assertSame(0, preg_match($spelling, 'ab'));
+            }
+        }
+
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'php_version' => '8.2'])))->optimize($pattern);
+
         $this->assertSame($expected, $result->optimized);
     }
 
