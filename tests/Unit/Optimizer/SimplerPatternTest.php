@@ -200,6 +200,7 @@ final class SimplerPatternTest extends TestCase
         yield 'the branches of a whole branch' => ['pattern' => '/x(?:a\d|(?:bc|\d))y/', 'expected' => '/x(?:a\d|bc|\d)y/', 'subjects' => ['xbcy', 'x1y', 'xy'], 'kinds' => $kinds];
         yield 'the branches of a lookahead' => ['pattern' => '/a(?=(?:b\d|cd))/', 'expected' => '/a(?=b\d|cd)/', 'subjects' => ['acd', 'ab1', 'ab'], 'kinds' => $kinds];
         yield 'one with a reference' => ['pattern' => '/^(\w)(?:-\1)$/', 'expected' => '/^(\w)-\1$/', 'subjects' => ['a-a', 'a-b'], 'kinds' => $kinds];
+        yield 'a reference before a repeated group' => ['pattern' => '/^(a)(?:\1)(?:2b)?c$/', 'expected' => '/^(a)\1(?:2b)?c$/', 'subjects' => ['aa2bc', 'aac', 'a2bc'], 'kinds' => $kinds];
         yield 'one laid out under x' => ['pattern' => "/a (?: b \\d ) # one\n c/x", 'expected' => "/a b \\d # one\n c/x", 'subjects' => ['ab1c', 'abc'], 'kinds' => $kinds];
     }
 
@@ -259,6 +260,7 @@ final class SimplerPatternTest extends TestCase
         yield 'one in a script run beside a count of the same' => ['pattern' => '/^(*sr:x(a)){2}(*sr:x(a)){2}b/u', 'without' => '/^(*sr:x(a)){4}b/u', 'subject' => 'xaxaxaxab'];
         yield 'a group between a reference and a digit' => ['pattern' => '/(a)(?:\1)2/', 'without' => '/(a)\12/', 'subject' => 'aa2'];
         yield 'one that ends on the reference' => ['pattern' => '/(a)(?:x\1)0/', 'without' => '/(a)x\10/', 'subject' => 'axa0'];
+        yield 'one where an inline flag ends "x"' => ['pattern' => '/(?-x)(a)(?:\1)2/x', 'without' => '/(?-x)(a)\12/x', 'subject' => 'aa2'];
     }
 
     /**

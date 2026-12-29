@@ -225,6 +225,27 @@ final class LayoutSplicerTest extends TestCase
         $this->assertSame([3, 4], $match->invokeArgs(null, [&$positions, 3, $after, 3, 3]));
     }
 
+    /**
+     * In a class "(?#" is three characters, closed by no ")": the text after
+     * each one is read once.
+     */
+    #[Test]
+    public function test_a_part_is_checked_for_an_open_quote_in_linear_work(): void
+    {
+        $class = '['.str_repeat('(?#', 100).']\Qa\E';
+        $this->assertSame(1, preg_match('/^'.$class.'$/', '#a'));
+        $this->assertSame(0, preg_match('/^'.$class.'$/', 'xa'));
+
+        $splicer = new LayoutSplicer($this->parser);
+        $check = new \ReflectionMethod($splicer, 'closesItsQuotes');
+        $this->assertTrue($check->invoke($splicer, $class));
+        $this->assertFalse($check->invoke($splicer, $class.'\Qa'));
+
+        $this->assertLinearTime(function (int $size) use ($check, $splicer): void {
+            $this->assertTrue($check->invoke($splicer, '['.str_repeat('(?#', $size).']\Qa\E'));
+        }, 50_000, 'Reading "(?#" in a class');
+    }
+
     #[Test]
     public function test_splice_gives_back_an_unchanged_pattern_as_written(): void
     {

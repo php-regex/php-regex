@@ -165,6 +165,54 @@ final class ExtendedLayoutTest extends TestCase
             'subject' => 'ab',
         ];
 
+        yield 'a group of branches among others' => [
+            'pattern' => "/^(?:\n\t  foo\\d   # word\n\t| (?: ab | cd )\n\t| xy      # last\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d   # word\n\t| ab | cd\n\t| xy      # last\n)$/x",
+            'subject' => 'cd',
+        ];
+
+        yield 'one written over several lines' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?:\n\t\twww\\.\n\t  | ftp\\.\n\t)\n\t| xy\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| www\\.\n\t  | ftp\\.\n\t| xy\n)$/x",
+            'subject' => 'ftp.',
+        ];
+
+        yield 'two in a row, first and second' => [
+            'pattern' => "/^(\n\t  (?: ab | cd )\n\t| (?: ef | gh )\n\t| xy\\d\n)$/x",
+            'expected' => "/^(\n\t  ab | cd\n\t| ef | gh\n\t| xy\\d\n)$/x",
+            'subject' => 'gh',
+        ];
+
+        yield 'one that is last' => [
+            'pattern' => "/^(\n\t  foo\\d\n\t| (?: ab | cd )\n)$/x",
+            'expected' => "/^(\n\t  foo\\d\n\t| ab | cd\n)$/x",
+            'subject' => 'cd',
+        ];
+
+        yield 'a branch that goes before one rewritten' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| ab\n\t| [a]d\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| ad\n)$/x",
+            'subject' => 'ad',
+        ];
+
+        yield 'a group of branches that ends on an escaped space' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?: ab | cd\\  )\n\t| xy\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| ab | cd\\ \n\t| xy\n)$/x",
+            'subject' => 'cd ',
+        ];
+
+        yield 'one that starts on a byte that is no white space' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?:\0ab | cd )\n\t| xy\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| \0ab | cd\n\t| xy\n)$/x",
+            'subject' => "\0ab",
+        ];
+
+        yield 'a group between a reference and a digit' => [
+            'pattern' => "/^\n\t(['\"])   # quote\n\t(?:\\1)0   # zero\n\t[b]$/x",
+            'expected' => "/^\n\t(['\"])   # quote\n\t(?:\\1)0   # zero\n\tb$/x",
+            'subject' => "''0b",
+        ];
+
         yield 'a branch held by another on the same line' => [
             'pattern' => "/^(?: \\w | [ab] | xy )$ # one\n/x",
             'expected' => "/^(?: \\w | xy )$ # one\n/x",

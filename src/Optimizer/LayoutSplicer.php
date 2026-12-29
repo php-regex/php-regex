@@ -18,6 +18,7 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
@@ -55,6 +56,11 @@ final class LayoutSplicer
      * Whether a bracket of the delimiter that a part leaves alone is escaped.
      */
     private bool $balances = false;
+
+    /**
+     * Whether white space and "#" comments read as nothing: "x".
+     */
+    private bool $isExtended = false;
 
     /**
      * The source of the pattern spliced.
@@ -110,7 +116,7 @@ final class LayoutSplicer
     {
         $this->printer->open($original);
         $this->source = $source;
-        $isExtended = str_contains($original->flags, 'x');
+        $this->isExtended = str_contains($original->flags, 'x');
         $edits = [];
         $this->diff($original->pattern, $rewritten->pattern, $edits);
         usort($edits, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
@@ -120,7 +126,7 @@ final class LayoutSplicer
         foreach ($edits as [$start, $end, $text]) {
             // A repeat may end past the "\E" of its last character, "\Qab\E{1}":
             // written over, it would leave the quote open.
-            if (!self::closesItsQuotes(substr($source, $start, $end - $start), $isExtended)) {
+            if (!$this->closesItsQuotes(substr($source, $start, $end - $start))) {
                 return null;
             }
 
@@ -144,10 +150,17 @@ final class LayoutSplicer
      * ends starts there. "\\Entity" holds none, a backslash and a letter, nor
      * does a comment, "(?# App\Entity)" or "# App\Entity" under x.
      */
-    private static function closesItsQuotes(string $part, bool $isExtended): bool
+    private function closesItsQuotes(string $part): bool
     {
-        return (!str_contains($part, '\\Q') && !str_contains($part, '\\E'))
-            || 1 === LibraryPcre::match('~\A(?:[^\\\\#(]++|\\\\Q(?:[^\\\\]++|\\\\(?!E))*+\\\\E|\\\\[^QE]|\(\?\#[^)]*+\)|\(|\#'.($isExtended ? '[^\n]*+' : '').')*+\z~s', $part);
+        if (!str_contains($part, '\\Q') && !str_contains($part, '\\E')) {
+            return true;
+        }
+
+        $item = '[^\\\\#(]++|\\\\Q(?:[^\\\\]++|\\\\(?!E))*+\\\\E|\\\\[^QE]|\#'.($this->isExtended ? '[^\n]*+' : '');
+
+        // Past a "(?#" that no ")" closes, three characters of a class, no
+        // other is closed either: the text is read once more, not at each.
+        return 1 === LibraryPcre::match('~\A(?:'.$item.'|\(\?\#[^)]*+\)|\((?!\?\#))*+(?:\((?:'.$item.'|\()*+)?+\z~s', $part);
     }
 
     /**
@@ -452,13 +465,72 @@ final class LayoutSplicer
             return;
         }
 
+        if (!$sequence) {
+            $this->diffBranches($before, $after, $edits);
+
+            return;
+        }
+
         $start = $first > 0 ? $before[$first - 1]->getEndPosition() : $before[0]->getStartPosition();
         $end = $start;
         if ([] !== $changed) {
             $start = $changed[0]->getStartPosition();
             $end = $changed[\count($changed) - 1]->getEndPosition();
         }
-        $edits[] = [$start, $end, [] === $after ? '' : $this->printer->part($sequence ? new SequenceNode($after, $start, $end) : new AlternationNode($after, $start, $end), $this->balances)];
+        $edits[] = [$start, $end, [] === $after ? '' : $this->printer->part(new SequenceNode($after, $start, $end), $this->balances)];
+    }
+
+    /**
+     * Rewrites a run of branches that is not as long as it was: each group
+     * that gave its branches is one edit, "(?:a|b)" being "a|b" where it
+     * stood, and the whole run is where these are not the ones it holds.
+     *
+     * @param non-empty-list<NodeInterface> $before
+     * @param list<NodeInterface>           $after
+     * @param list<array{int, int, string}> $edits
+     */
+    private function diffBranches(array $before, array $after, array &$edits): void
+    {
+        $counts = array_map(self::branchesGiven(...), $before);
+        if (array_sum($counts) !== \count($after)) {
+            $before = [$before];
+            $counts = [\count($after)];
+        }
+
+        $next = 0;
+        foreach ($before as $index => $branch) {
+            $given = [];
+            for ($left = $counts[$index]; $left > 0; $left--) {
+                $given[] = $after[$next++];
+            }
+
+            if (1 === \count($given) && !\is_array($branch)) {
+                $this->diff($branch, $given[0], $edits);
+
+                continue;
+            }
+
+            [$start, $end] = self::spanOf(\is_array($branch) ? $branch : [$branch]);
+            $text = $this->printer->part(new AlternationNode($given, $start, $end), $this->balances);
+            $edits[] = [$start, $end, $this->isExtended ? ltrim($text, " \t\n\v\f\r") : $text];
+        }
+    }
+
+    /**
+     * How many branches a branch gives once its brackets go: those of a
+     * group it holds alone, or itself.
+     */
+    private static function branchesGiven(NodeInterface $branch): int
+    {
+        while ($branch instanceof SequenceNode && 1 === \count($branch->children)) {
+            $branch = $branch->children[array_key_first($branch->children)];
+        }
+
+        return match (true) {
+            $branch instanceof GroupNode && GroupType::NonCapturing === $branch->type => self::branchesGiven($branch->child),
+            $branch instanceof AlternationNode => array_sum(array_map(self::branchesGiven(...), array_values($branch->alternatives))),
+            default => 1,
+        };
     }
 
     /**

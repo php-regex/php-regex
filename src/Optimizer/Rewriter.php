@@ -924,14 +924,14 @@ final class Rewriter extends AbstractNodeVisitor
     /**
      * Whether an item ends on a reference the digit after it would go on:
      * "(?:\1)2" has nothing shorter, an empty group written between the two
-     * in place of the brackets. Under x a space is enough.
+     * in place of the brackets.
      */
     private function endsBeforeItsDigits(NodeInterface $item, ?NodeInterface $next): bool
     {
         while ($item instanceof SequenceNode && [] !== $item->children) {
             $item = $item->children[array_key_last($item->children)];
         }
-        if ($this->state->extended || !$item instanceof BackrefNode || 1 !== LibraryPcre::match('/^\\\\?g?[+-]?[0-9]++\z/', $item->ref)) {
+        if (!$item instanceof BackrefNode || 1 !== LibraryPcre::match('/^\\\\?g?[+-]?[0-9]++\z/', $item->ref)) {
             return false;
         }
 
@@ -939,7 +939,7 @@ final class Rewriter extends AbstractNodeVisitor
             $next = match (true) {
                 $next instanceof SequenceNode => $next->children[0] ?? null,
                 $next instanceof GroupNode && $this->mayGo($next) => $next->child,
-                $next instanceof QuantifierNode => $next->node,
+                $next instanceof QuantifierNode && !$next->node instanceof GroupNode => $next->node,
                 default => null,
             };
         }
