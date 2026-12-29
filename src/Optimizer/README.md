@@ -163,8 +163,9 @@ reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 `/(a++)c/`, and `/(a+)a/` stays greedy.
 
 A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
-`$unusedFlags`, where the JIT of the target may misread it. Under `simplify` an
-`i` no letter reads and the idle backslashes go there too: PCRE2 compiles a
+`$unusedFlags`, where the JIT of the target may misread it. Under `simplify` the
+idle backslashes go there too, and so does an `i` where nothing the pattern
+writes may have another case, a character past ASCII included: PCRE2 compiles a
 character otherwise under `i`, and finds the same matches. Under
 `possessive` it is first made again without the possessive quantifiers, and the
 other rewrites ship where the JIT reads them right. The JIT of
