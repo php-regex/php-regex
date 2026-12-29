@@ -50,6 +50,11 @@ final class LocaleIndependentShorthandTest extends TestCase
     private const LATIN1_LOCALES = ['fr_FR.ISO8859-1', 'fr_FR.iso88591', 'fr_FR.ISO-8859-1', 'de_DE.ISO8859-1', 'en_US.ISO8859-1', 'fr_FR'];
 
     /**
+     * The locales whose tables call every byte from 0xC0 to 0xFF a letter.
+     */
+    private const CYRILLIC_LOCALES = ['ru_RU.KOI8-R', 'ru_RU.koi8r', 'uk_UA.KOI8-U', 'ru_RU.CP1251', 'uk_UA.CP1251'];
+
+    /**
      * The locales whose tables pair "i" with no "I", as glibc's Turkish does
      * and macOS's does not.
      */
@@ -151,8 +156,8 @@ final class LocaleIndependentShorthandTest extends TestCase
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.50']);
         $this->assertSame($pattern, $regex->optimize($pattern)->optimized);
 
-        // No other type is read apart, and no other option keeps this one.
-        foreach (['/(?i)[\w]b/u' => '/(?i)\wb/u', '/(*UTF)[^\w]b/' => '/(*UTF)\Wb/', '/(*UTF)[^\s]b/' => '/(*UTF)\Sb/'] as $class => $alone) {
+        // Neither "\D" nor "\S" is read apart, and no other option keeps "\w".
+        foreach (['/(?i)[\w]b/u' => '/(?i)\wb/u', '/(*UTF)[^\d]b/' => '/(*UTF)\Db/', '/(*UTF)[^\s]b/' => '/(*UTF)\Sb/'] as $class => $alone) {
             $this->assertSame([preg_match($class, 'éb'), 0], [preg_match($alone, 'éb'), preg_match($class, 'b')]);
             $this->assertSame($alone, $regex->optimize($class)->optimized);
         }
@@ -254,6 +259,45 @@ final class LocaleIndependentShorthandTest extends TestCase
         $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45'), EngineProbe::compiles($pattern));
 
         $this->assertSame($pattern, $optimized);
+    }
+
+    /**
+     * Where a lookahead asserts what a match starts with, PCRE2 from 10.43
+     * looks for it from the tables of the locale, and what stands around the
+     * lookahead decides whether it does. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideLookaheadsOfATypeOfTheLocale')]
+    public function test_a_pattern_that_asserts_a_type_the_locale_decides_stays_as_written(string $pattern, string $shorter): void
+    {
+        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.50']);
+        $optimized = [$regex->optimize($pattern)->optimized, $regex->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized];
+
+        setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
+        $isTold = 0 === preg_match('/[^[:alpha:]]/', "\xE9") && PcreTarget::runtime()->pcreAtLeast('10.43');
+        foreach (['', '(*NO_JIT)'] as $verb) {
+            [$written, $rewritten] = ['/'.$verb.substr($pattern, 1), '/'.$verb.substr($shorter, 1)];
+            $this->assertSame($isTold, preg_match($written, 'é') !== preg_match($rewritten, 'é'), $verb.setlocale(\LC_CTYPE, '0'));
+            $this->assertSame([1, 1, 0, 0], [preg_match($written, ' a_'), preg_match($rewritten, ' a_'), preg_match($written, ' '), preg_match($rewritten, ' ')]);
+        }
+
+        $this->assertSame([$pattern, $pattern], $optimized);
+        // Unicode says what the lookahead asserts under "u".
+        [$unicode, $alone] = ['/'.substr($pattern, 7).'u', '/'.substr($shorter, 7).'u'];
+        $this->assertSame([preg_match($unicode, 'é'), 0], [preg_match($alone, 'é'), preg_match($unicode, ' ')]);
+        $this->assertSame($alone, $regex->optimize($unicode)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string}>
+     */
+    public static function provideLookaheadsOfATypeOfTheLocale(): iterable
+    {
+        yield 'a word character, in a group of its own' => ['pattern' => '/(*UTF)(?:(?=\w))\S/', 'shorter' => '/(*UTF)(?=\w)\S/'];
+        yield 'a word character, before a group' => ['pattern' => '/(*UTF)(?=\w)(?:\D)/', 'shorter' => '/(*UTF)(?=\w)\D/'];
+        yield 'the start of a word' => ['pattern' => '/(*UTF)[[:<:]](?:\D)/', 'shorter' => '/(*UTF)[[:<:]]\D/'];
+        yield 'a word character, in a group with a boundary' => ['pattern' => '/(*UTF)(?:(?=\w)\b)\D/', 'shorter' => '/(*UTF)(?=\w)\b\D/'];
     }
 
     /**
@@ -363,6 +407,9 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a word character alone in its class, under UTF alone' => ['pattern' => '/(*UTF)[\w]/', 'shorter' => '/(*UTF)\w/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
         yield 'a word character out of a class, under UTF alone' => ['pattern' => '/(*UTF)(?:\w|-)/', 'shorter' => '/(*UTF)[\w-]/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
         yield 'all but what is no word character, under UTF alone' => ['pattern' => '/(*UTF)[^\W]/', 'shorter' => '/(*UTF)\w/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
+        yield 'all but a word character, under UTF alone' => ['pattern' => '/(*UTF)(?:^|[^\w])\w/', 'shorter' => '/(*UTF)(?:^|\W)\w/', 'subject' => "\u{E9}", 'locales' => self::CYRILLIC_LOCALES];
+        yield 'what is no word character alone in its class, under UTF alone' => ['pattern' => '/(*UTF)(?:^|[\W])\w/', 'shorter' => '/(*UTF)(?:^|\W)\w/', 'subject' => "\u{E9}", 'locales' => self::CYRILLIC_LOCALES];
+        yield 'what is no word character out of a class, under UTF alone' => ['pattern' => '/(*UTF)\w|(?:\W|-)x/', 'shorter' => '/(*UTF)\w|[\W-]x/', 'subject' => "\u{E9}", 'locales' => self::CYRILLIC_LOCALES];
         yield 'a byte beside all but a letter' => ['pattern' => '/[[:^alpha:]\xE9]/', 'shorter' => '/[[:^alpha:]]/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'the no-break space beside all but a space' => ['pattern' => '/[\S\xA0]/', 'shorter' => '/\S/', 'subject' => "\xA0", 'locales' => self::SPACING_LOCALES];
         yield 'capitals beside small letters, under i' => ['pattern' => '/[a-zA-Z.]/i', 'shorter' => '/[a-z.]/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];

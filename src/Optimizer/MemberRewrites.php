@@ -110,12 +110,15 @@ final class MemberRewrites
     private bool $readsProperties = false;
 
     /**
-     * Whether "\w" may be read otherwise out of a class than in it: where
-     * the tables of a locale say what it matches under UTF, "[\w]" takes a
-     * character they hold from U+0080 to U+00FF, and PCRE2 looks for none of
-     * them where a match may open with "\w" alone. "\W" and the other types
-     * are read alike, under every locale of macOS, as long as no repeat
-     * follows (see RewriteHazards::mayMisreadARepeat()).
+     * Whether "\w" and "\W" may be read otherwise out of a class than in it:
+     * where the tables of a locale say what they match under UTF, "[\w]"
+     * takes a character they hold from U+0080 to U+00FF, and PCRE2 looks for
+     * none of them where a match may open with "\w" alone. Nor does it look
+     * for one where a match may open with "[\W]" and the tables call every
+     * byte from 0xC0 to 0xFF a letter, as those of ru_RU.KOI8-R do, but it
+     * does with "\W" alone. The other types are read alike, under every
+     * locale of macOS, in a pattern RewriteHazards::mayMoveUnderALocale()
+     * lets be rewritten.
      */
     private bool $readsWordsApart = false;
 
@@ -448,7 +451,7 @@ final class MemberRewrites
      */
     private function typeAlone(CharTypeNode $type): ?CharTypeNode
     {
-        return $this->readsWordsApart && 'w' === $type->value ? null : $type;
+        return $this->readsWordsApart && \in_array($type->value, ['w', 'W'], true) ? null : $type;
     }
 
     /**

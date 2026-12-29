@@ -556,8 +556,12 @@ CHANGELOG
    `"\n\n"` with the JIT of 10.42, and `/\n+[^[:print:]\s]/u` nothing.
  * Under UTF, where no property says what `\w` matches, it stays in its class:
    `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
-   `/(*UTF)\w/` finds nothing. No rewrite is made there that repeats `\w`,
-   `\W`, `\s`, `\S` or a POSIX class outside a group, nor, in a pattern that
+   `/(*UTF)\w/` finds nothing. So does `\W`: `/(*UTF)(?:^|\W)\w/` finds `é`
+   under `ru_RU.KOI8-R`, and `/(*UTF)(?:^|[^\w])\w/` does not. No rewrite is
+   made there of a pattern that holds `\w`, `\W`, `\s`, `\S` or a POSIX class
+   and a lookahead: from PCRE2 10.43 `/(*UTF)(?=\w)\S/` finds `é` under
+   `fr_FR.ISO8859-1`, and `/(*UTF)(?:(?=\w))\S/` does not. Nor is one that
+   repeats one of these types or classes outside a group, nor, in a pattern that
    holds one of them, anything but digits, a dot, characters of ASCII or all
    but one of those, except for a flag nothing reads and a backslash no one
    needs: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and

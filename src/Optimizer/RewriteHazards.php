@@ -21,6 +21,7 @@ use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
@@ -165,11 +166,16 @@ final class RewriteHazards
      * tables call 0xA0 a space, and "(?:[\s])+" and "[\s]+(?:y|z){0}" give a
      * space back; nor does "/(*UTF)x[éè]+\W+/" in "xéé" where they call 0xE9 a
      * letter.
+     *
+     * Or whether the rewrite holds such a type and a lookahead: from 10.43
+     * PCRE2 looks for what a lookahead asserts by the tables of the locale,
+     * unless a group stands around it or after it. "/(*UTF)(?:(?=\w))\S/" finds
+     * nothing in "é" under fr_FR.ISO8859-1, where "/(*UTF)(?=\w)\S/" finds it.
      */
-    public static function mayMisreadARepeat(RegexNode $original, RegexNode $rewritten): bool
+    public static function mayMoveUnderALocale(RegexNode $original, RegexNode $rewritten): bool
     {
         return self::readsWordsByTheLocale($original, (new FlagRewrites())->containsInlineFlags($original->pattern))
-            && self::repeatsWhatALocaleDecides($rewritten);
+            && self::holdsWhatALocaleMoves($rewritten);
     }
 
     /**
@@ -190,10 +196,10 @@ final class RewriteHazards
 
     /**
      * Whether the pattern holds "\w", "\W", "\s", "\S" or a POSIX class, and
-     * repeats one of them, anything else a locale may read otherwise, or a
-     * letter with a case past ASCII.
+     * a lookahead, or a repeat of one of them, of anything else a locale may
+     * read otherwise, or of a letter with a case past ASCII.
      */
-    private static function repeatsWhatALocaleDecides(RegexNode $regex): bool
+    private static function holdsWhatALocaleMoves(RegexNode $regex): bool
     {
         $source = $regex->source ?? '';
         if (1 !== LibraryPcre::match(self::HOLDS_A_TYPE_OF_THE_LOCALE, $source)) {
@@ -203,6 +209,9 @@ final class RewriteHazards
         $isCaseless = str_contains($regex->flags, 'i') || 1 === LibraryPcre::match(self::SETS_CASELESS, $source);
         $pending = [$regex->pattern];
         while (null !== $node = array_pop($pending)) {
+            if ($node instanceof GroupNode && GroupType::LookaheadPositive === $node->type) {
+                return true;
+            }
             if ($node instanceof QuantifierNode && !$node->node instanceof GroupNode) {
                 $repeated = substr($source, $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition());
                 if (1 !== LibraryPcre::match(self::READ_ALIKE_BY_EVERY_LOCALE, $repeated) || ($isCaseless && 1 === LibraryPcre::match('/[iks]/i', $repeated))) {
