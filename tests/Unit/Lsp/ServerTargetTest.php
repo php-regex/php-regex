@@ -478,6 +478,10 @@ final class ServerTargetTest extends TestCase
             $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], $subject);
         }
 
+        // The engine of the server speaks for its own PHP: linked with an
+        // older PCRE2, it takes the rewrite from the versions kept.
+        $this->requiresBundledPcre2Within(80400, 80500, __FUNCTION__);
+
         file_put_contents($this->root.'/composer.json', '{"require": {"php": ">=8.2 <8.6"}}');
         $offered = [];
         foreach (['', '// @regex-target php>=8.4', '// @regex-target php<8.4'] as $marker) {

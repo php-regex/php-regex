@@ -38,18 +38,25 @@ final class RegexPatternRuleTargetMarkerTest extends RuleTestCase
     #[Test]
     public function test_a_marker_narrows_the_versions_a_call_is_judged_for(): void
     {
+        $isRead = false !== @preg_match('/(?a)\d+/', '');
+        // From 8.5 on PHP lets no "\K" stand in a lookbehind.
+        $this->assertSame(\PHP_VERSION_ID < 80500, false !== @preg_match('/(?<=a\Kb)c/', 'abc'));
         $this->requiresBundledPcre2Within(80200, 80700, __FUNCTION__);
-        $refusal = RegexParser::create(['php_version' => '8.2', 'pcre_version' => '10.40', 'runtime_pcre_validation' => false])->validate('/(?a)\d+/');
-        $this->assertFalse($refusal->isValid);
-        $reason = explode("\n", (string) $refusal->error)[0];
-        $message = 'Regex pattern is invalid for PHP 8.2 with PCRE2 10.40: '.$reason.(str_ends_with($reason, '.') ? '' : '.');
-        $tip = null === $refusal->hint || '' === $refusal->hint ? [] : [$refusal->hint];
+        $refused = [];
+        foreach ([[25, '/(?a)\d+/', '8.2', '10.40'], [29, '/(?a)\d+/', '8.2', '10.40'], [48, '/(?a)\d+/', '8.2', '10.40'], [51, '/(?<=a\Kb)c/', '8.5', '10.44']] as [$line, $pattern, $php, $pcre]) {
+            $refusal = RegexParser::create(['php_version' => $php, 'pcre_version' => $pcre, 'runtime_pcre_validation' => false])->validate($pattern);
+            $this->assertFalse($refusal->isValid);
+            $reason = explode("\n", (string) $refusal->error)[0];
+            if (48 < $line ? \PHP_VERSION_ID < 80500 : $isRead) {
+                $refused[] = [
+                    \sprintf('Regex pattern is invalid for PHP %s with PCRE2 %s: %s', $php, $pcre, $reason.(str_ends_with($reason, '.') ? '' : '.')),
+                    $line,
+                    ...(null === $refusal->hint || '' === $refusal->hint ? [] : [$refusal->hint]),
+                ];
+            }
+        }
 
-        $this->analyse([__DIR__.'/Fixtures/TargetMarkerFixture.php'], false === @preg_match('/(?a)\d+/', '') ? [] : [
-            [$message, 25, ...$tip],
-            [$message, 29, ...$tip],
-            [$message, 48, ...$tip],
-        ]);
+        $this->analyse([__DIR__.'/Fixtures/TargetMarkerFixture.php'], $refused);
     }
 
     protected function getRule(): Rule

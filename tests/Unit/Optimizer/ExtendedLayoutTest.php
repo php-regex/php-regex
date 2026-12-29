@@ -267,6 +267,12 @@ final class ExtendedLayoutTest extends TestCase
             'subject' => "''01b",
         ];
 
+        yield 'a digit after a reference' => [
+            'pattern' => "/\n\t(['\"])   # quote\n\t\\1(?:0)   # zero\n\t(?:b)/x",
+            'expected' => "/\n\t(['\"])   # quote\n\t\\1(?:0)   # zero\n\tb/x",
+            'subject' => "''0b",
+        ];
+
         yield 'one whose branch another writes' => [
             'pattern' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| (?: ab )\n\t| xy\\d\n)$/x",
             'expected' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| xy\\d\n)$/x",

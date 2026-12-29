@@ -48,5 +48,6 @@ final class TargetMarkerFixture
         preg_match('/(?a)\d+/', $s); // @regex-target php>=8.2
         // @regex-target-next-line php<8.5
         preg_match('/(?<=a\Kb)c/', $s); // @regex-target php>=8.4
+        preg_match('/(?<=a\Kb)c/', $s);
     }
 }

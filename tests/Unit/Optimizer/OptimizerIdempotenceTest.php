@@ -90,7 +90,15 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'digits written twice' => ['pattern' => '/[90-9]x/', 'optimized' => '/\dx/', 'subject' => 'a7x'];
         yield 'digits written twice, repeated' => ['pattern' => '/[0-9][00-9]{0,}x/', 'optimized' => '/\d+x/', 'subject' => 'a905x'];
         yield 'the same bound twice after a quoted run' => ['pattern' => '/(?:\Qa[\E[1\.]{2,2}[+][)]{2}){1}?/', 'optimized' => '/a\[[1.]{2}[+][)]{2}/', 'subject' => 'xa[1.+)))'];
-        yield 'digits taken once after a backreference' => ['pattern' => '/(a)\\1(?:23){1}/', 'optimized' => '/(a)\\1(?:)23/', 'subject' => 'aa23'];
+        yield 'digits taken once after a backreference' => ['pattern' => '/(a)\\1(?:23){1}/', 'optimized' => '/(a)\\1(?:23)/', 'subject' => 'aa23'];
+        // An empty group written between the two would say nothing less.
+        yield 'a digit in a group after a backreference' => ['pattern' => '/(a)\\1(?:2)/', 'optimized' => '/(a)\\1(?:2)/', 'subject' => 'aa2'];
+        yield 'a digit in a repeated group after a backreference' => ['pattern' => '/(a)\\1(?:2)+b/', 'optimized' => '/(a)\\1(?:2)+b/', 'subject' => 'aa22b'];
+        yield 'a digit in two groups after a backreference' => ['pattern' => '/(a)\\1(?:(?:2)b)/', 'optimized' => '/(a)\\1(?:2b)/', 'subject' => 'aa2b'];
+        yield 'a digit in a group after a backreference in a capture' => ['pattern' => '/(a)(?:(\\1(?:2)))b/', 'optimized' => '/(a)(\\1(?:2))b/', 'subject' => 'aa2b'];
+        yield 'a class of one digit in a group after a backreference' => ['pattern' => '/(a)\\1(?:[2])b/', 'optimized' => '/(a)\\1[2]b/', 'subject' => 'aa2b'];
+        yield 'a letter in a group after a backreference' => ['pattern' => '/(a)\\1(?:b)2/', 'optimized' => '/(a)\\1b2/', 'subject' => 'aab2'];
+        yield 'a digit in a group after a backreference closed by a brace' => ['pattern' => '/(a)\\g{1}(?:2)/', 'optimized' => '/(a)\\g{1}2/', 'subject' => 'aa2'];
         // Sorted, the class would take a backslash: written again under its
         // new quantifier with that backslash, it was sorted the next time.
         yield 'a class left as written under a new quantifier' => ['pattern' => '/[>=<^~]{1,}x/', 'optimized' => '/[>=<^~]+x/', 'subject' => 'a>=~x'];

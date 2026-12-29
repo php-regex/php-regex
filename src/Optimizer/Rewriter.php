@@ -133,6 +133,12 @@ final class Rewriter extends AbstractNodeVisitor
     private bool $isWhole = false;
 
     /**
+     * Whether the group visited next, or the one its repeat holds, stands
+     * after a reference a digit would go on.
+     */
+    private bool $followsAReference = false;
+
+    /**
      * Whether the alternation visited next is what a group in
      * GROUPS_THAT_READ_THEIR_BRANCHES holds: a branch that is a group keeps
      * its brackets, "(?|(?:(a)|(b))|(c))" having two branches.
@@ -361,11 +367,15 @@ final class Rewriter extends AbstractNodeVisitor
             // The possessive rewrite inside the child reads what follows it:
             // the items after it here, then what follows this sequence.
             $this->possessiveRewrites->enter($node->children, $i + 1);
+            $this->followsAReference = [] !== $optimizedChildren
+                && ($child instanceof GroupNode || $child instanceof QuantifierNode)
+                && self::endsOnAReference($optimizedChildren[array_key_last($optimizedChildren)]);
 
             try {
                 $optimizedChild = $child->accept($this);
             } finally {
                 $this->possessiveRewrites->leave();
+                $this->followsAReference = false;
             }
 
             if ($optimizedChild instanceof SequenceNode) {
@@ -453,6 +463,8 @@ final class Rewriter extends AbstractNodeVisitor
     public function visitGroup(GroupNode $node): NodeInterface
     {
         $isWhole = $this->isWhole;
+        $followsAReference = $this->followsAReference;
+        $this->followsAReference = false;
         // The branches of a branch reset number its groups, those of a
         // lookbehind have a length each, and a list of groups has none.
         $readsItsBranches = \in_array($node->type, self::GROUPS_THAT_READ_THEIR_BRANCHES, true);
@@ -464,6 +476,17 @@ final class Rewriter extends AbstractNodeVisitor
             $optimizedChild = $node->child->accept($this);
         } finally {
             $this->possessiveRewrites->leaveGroup($node);
+        }
+
+        // "\1(?:2)" has nothing shorter, and "\1(?:[2])" is "\1[2]".
+        if ($followsAReference && GroupType::NonCapturing === $node->type && self::opensOnADigit($optimizedChild)) {
+            if ($node->child instanceof CharClassNode) {
+                $this->state->changed(self::GROUP_REMOVED);
+
+                return $node->child;
+            }
+
+            return $node->child === $optimizedChild ? $node : new GroupNode($optimizedChild, $node->type, $node->name, $node->flags, $node->startPosition, $node->endPosition);
         }
 
         // Enhanced Group Unwrapping: (?:x) -> x
@@ -929,10 +952,7 @@ final class Rewriter extends AbstractNodeVisitor
      */
     private function endsBeforeItsDigits(NodeInterface $item, ?NodeInterface $next): bool
     {
-        while ($item instanceof SequenceNode && [] !== $item->children) {
-            $item = $item->children[array_key_last($item->children)];
-        }
-        if (!$item instanceof BackrefNode || 1 !== LibraryPcre::match('/^\\\\?g?[+-]?[0-9]++\z/', $item->ref)) {
+        if (!self::endsOnAReference($item)) {
             return false;
         }
 
@@ -945,7 +965,24 @@ final class Rewriter extends AbstractNodeVisitor
             };
         }
 
-        return null !== $next && 1 === LibraryPcre::match('/^[0-9]/', $next->value);
+        return self::opensOnADigit($next);
+    }
+
+    /**
+     * Whether an item ends on a reference by number no brace closes.
+     */
+    private static function endsOnAReference(NodeInterface $item): bool
+    {
+        while ($item instanceof SequenceNode && [] !== $item->children) {
+            $item = $item->children[array_key_last($item->children)];
+        }
+
+        return $item instanceof BackrefNode && 1 === LibraryPcre::match('/^\\\\?g?[+-]?[0-9]++\z/', $item->ref);
+    }
+
+    private static function opensOnADigit(?NodeInterface $item): bool
+    {
+        return $item instanceof LiteralNode && 1 === LibraryPcre::match('/^[0-9]/', $item->value);
     }
 
     /**
