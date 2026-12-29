@@ -306,6 +306,11 @@ final class ClassSetEnginePathsTest extends TestCase
         // letter before 10.45, and one of every cased letter from it.
         foreach ([['/(?i)(?=\p{Lt})A/u', $before1045, false], ['/(?ir)(?=\p{Lt})A/u', $before1045, false], ['/(?i)(?=\p{Lt})A/u', $from1045, true], ['/(?ir)(?=\p{Lt})A/u', $from1045, true]] as [$pattern, $target, $takesTheLetter]) {
             $label = $pattern.' on PCRE2 '.$target->pcreVersion;
+            $readsRestrict = !str_contains($pattern, '(?ir)') || PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier);
+            if ($readsRestrict && $runningReads === $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters)) {
+                $this->assertSame([$takesTheLetter ? 1 : 0, 0], [preg_match($pattern, 'A'), preg_match($pattern, '1')], 'Oracle: '.$label);
+            }
+
             $look = (new HirTranslator($target))->translate(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $target->pcreVersion, 'runtime_pcre_validation' => false])->parse($pattern));
             $this->assertInstanceOf(ConcatHir::class, $look);
             $this->assertInstanceOf(LookHir::class, $look->parts[0]);
