@@ -333,7 +333,7 @@ final class LocaleIndependentShorthandTest extends TestCase
                 }
             }
         }
-        $this->assertSame(!str_contains($pattern, '(?a') || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
+        $this->assertSame(!str_starts_with($pattern, '/(?a') || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
 
         $this->assertSame($shorter, $optimized);
     }
