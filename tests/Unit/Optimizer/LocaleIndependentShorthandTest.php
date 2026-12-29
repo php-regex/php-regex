@@ -15,12 +15,14 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
+use PHPRegex\Optimizer\RewriteHazards;
 use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -39,6 +41,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class LocaleIndependentShorthandTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * The locales that read "\xE9" as a letter, under the names systems
      * give them.
@@ -215,6 +219,28 @@ final class LocaleIndependentShorthandTest extends TestCase
     }
 
     /**
+     * A pattern of two thousand bytes with no POSIX class: the options are
+     * read once, however many there are.
+     */
+    #[Test]
+    public function test_the_options_of_a_pattern_are_read_once(): void
+    {
+        $options = '(?'.str_repeat('aP', 1000).')';
+        [$pattern, $shorter] = ['/'.$options.'(?:a|b)\w/u', '/'.$options.'[ab]\w/u'];
+        if (EngineProbe::compiles($pattern)) {
+            $this->assertSame([1, 0, 1, 0], [preg_match($pattern, 'bc'), preg_match($pattern, 'cc'), preg_match($shorter, 'bc'), preg_match($shorter, 'cc')]);
+        }
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
+
+        $this->assertSame($shorter, Regex::create(['cache' => null, 'pcre_version' => '10.50'])->optimize($pattern)->optimized);
+
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.50', 'max_pattern_length' => 1_000_000]);
+        $this->assertLinearTime(static function (int $size) use ($parser): void {
+            RewriteHazards::readsWordsByTheLocale($parser->parse('/'.str_repeat('(?aP)', $size).'\w/u'), true);
+        }, 8_000, 'the options of a pattern');
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, shorter: string, found: string, missed: string}>
      */
     public static function provideRepeatsNoLocaleDecides(): iterable
@@ -222,10 +248,14 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'digits' => ['pattern' => '/(*UTF)^\d+(?:a|b)\w$/', 'shorter' => '/(*UTF)^\d+[ab]\w$/', 'found' => '12bc', 'missed' => '12cc'];
         yield 'a letter of ASCII' => ['pattern' => '/(*UTF)^x+(?:a|b)\w$/', 'shorter' => '/(*UTF)^x+[ab]\w$/', 'found' => 'xxbc', 'missed' => 'xxcc'];
         yield 'a class of ASCII' => ['pattern' => '/(*UTF)^[x-z_]+(?:a|b)\w$/', 'shorter' => '/(*UTF)^[x-z_]+[ab]\w$/', 'found' => 'x_bc', 'missed' => 'x_cc'];
+        yield 'a sign behind a backslash' => ['pattern' => '/(*UTF)^\/?\.+(?:a|b)\w$/', 'shorter' => '/(*UTF)^\/?\.+[ab]\w$/', 'found' => '/..bc', 'missed' => '/..cc'];
+        yield 'a tab, and all but a sign' => ['pattern' => '/(*UTF)^\t*[^,]*,(?:a|b)\w$/', 'shorter' => '/(*UTF)^\t*[^,]*,[ab]\w$/', 'found' => "\té,bc", 'missed' => "\té,cc"];
+        yield 'digits and a sign' => ['pattern' => '/(*UTF)^[\d.\/]+(?:a|b)\w$/', 'shorter' => '/(*UTF)^[\d.\/]+[ab]\w$/', 'found' => '1.5bc', 'missed' => '1.5cc'];
         yield 'a dot' => ['pattern' => '/(*UTF)^.+(?:a|b)\w$/', 'shorter' => '/(*UTF)^.+[ab]\w$/', 'found' => 'xébc', 'missed' => 'xécc'];
         yield 'a word character, where digits alone are kept to ASCII' => ['pattern' => '/(?aD)^\w+-(?:a|b)$/u', 'shorter' => '/(?aD)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
         yield 'a word character, where digits of the POSIX classes are' => ['pattern' => '/(?aT)^\w+-(?:a|b)$/u', 'shorter' => '/(?aT)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
-        yield 'a word character, where the POSIX classes are and none is written' => ['pattern' => '/(?aP)^\w+-(?:a|b)$/u', 'shorter' => '/(?aP)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
+        yield 'a POSIX class, where those are kept to ASCII' => ['pattern' => '/(?aP)^[[:alpha:]]+-(?:a|b)$/u', 'shorter' => '/(?aP)^[[:alpha:]]+-[ab]$/u', 'found' => 'x-b', 'missed' => 'x-c'];
+        yield 'a word character, where the POSIX classes are' => ['pattern' => '/(?aP)^\w+-(?:a|b)$/u', 'shorter' => '/(?aP)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
     }
 
     /**

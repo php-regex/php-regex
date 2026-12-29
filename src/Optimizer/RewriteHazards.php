@@ -37,11 +37,12 @@ use PHPRegex\Parser\Syntax\StartOptions;
 final class RewriteHazards
 {
     /**
-     * An option of "a" set inside the pattern that leaves a type to the tables
-     * of the locale, "(?aW)" or "(?i-xa:", or a POSIX class the pattern holds:
-     * "(?aD)" and "(?aT)" leave them digits alone, which no locale moves.
+     * An option of "a" set inside the pattern that leaves "\w" or "\s" to the
+     * tables of the locale, "(?aW)" or "(?i-xa:". "(?aD)" and "(?aT)" leave
+     * them digits alone, which no locale moves, and PCRE2 reads the POSIX
+     * classes "(?aP)" leaves them alike repeated or not.
      */
-    private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a(?:(?![DPT])|P(?=.*\[:))/s';
+    private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a(?![DPT])/';
 
     /**
      * A type or a POSIX class, which the tables of the locale may decide.
@@ -49,12 +50,19 @@ final class RewriteHazards
     private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[:/';
 
     /**
-     * What every locale reads alike: a digit, a dot, a character of ASCII or a
-     * class of such characters. Anything else may be a space or a letter to
-     * some tables, "\h", "\v" and "\R" too: those of ru_RU.CP866 call 0xA0 a
-     * letter, and "/(*UTF)x\h+\w/" finds nothing in "x\u{A0}\u{A0}" there.
+     * What every locale reads alike: a digit, a dot, a character of ASCII, a
+     * class of such characters, or all but one. Anything else may be a space
+     * or a letter to some tables, "\h", "\v" and "\R" too: those of
+     * ru_RU.CP866 call 0xA0 a letter, and "/(*UTF)x\h+\w/" finds nothing in
+     * "x\u{A0}\u{A0}" there. Of the letters behind a backslash, those that
+     * write one character of ASCII, and "\d".
      */
-    private const READ_ALIKE_BY_EVERY_LOCALE = '/^(?:\\\\d|[^\\\\\[\x80-\xFF]|\[(?!\^)[^\\\\\[\x80-\xFF]+\])$/D';
+    private const READ_ALIKE_BY_EVERY_LOCALE = '/^(?:'.self::ASCII.'|\[(?!\^)(?:'.self::ASCII.')++|\[\^(?!\\\\d)(?:'.self::ASCII.')\])$/D';
+
+    /**
+     * One character of ASCII, or "\d". A class ends in one, its bracket.
+     */
+    private const ASCII = '[^\\\\\[\x80-\xFF]|\\\\[^bcg-mo-qsu-zA-Z0-9\x80-\xFF]';
 
     private function __construct() {}
 
