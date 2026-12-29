@@ -60,6 +60,14 @@ final class RewriteHazards
     private const READ_ALIKE_BY_EVERY_LOCALE = '/^(?:'.self::ASCII.'|\[(?!\^)(?:'.self::ASCII.')++|\[\^(?!\\\\d)(?:'.self::ASCII.')\])$/D';
 
     /**
+     * "i" set inside the pattern. Under it, or under the flag, "k" and "s"
+     * have a third case past ASCII, and once one of them is repeated PCRE2 no
+     * longer tells from the tables what may come first: "/(*UTF)(?:s)?\w/i"
+     * finds nothing in "é" under fr_FR.UTF-8, where "/(*UTF)s?\w/i" finds it.
+     */
+    private const SETS_CASELESS = '/\(\?\^?[A-Za-z-]*i/';
+
+    /**
      * One character of ASCII, or "\d". A class ends in one, its bracket.
      */
     private const ASCII = '[^\\\\\[\x80-\xFF]|\\\\[^bcg-mo-qsu-zA-Z0-9\x80-\xFF]';
@@ -181,7 +189,8 @@ final class RewriteHazards
 
     /**
      * Whether the pattern holds "\w", "\W", "\s", "\S" or a POSIX class, and
-     * repeats one of them or anything else a locale may read otherwise.
+     * repeats one of them, anything else a locale may read otherwise, or a
+     * letter of three cases.
      */
     private static function repeatsWhatALocaleDecides(RegexNode $regex): bool
     {
@@ -190,11 +199,12 @@ final class RewriteHazards
             return false;
         }
 
+        $isCaseless = str_contains($regex->flags, 'i') || 1 === LibraryPcre::match(self::SETS_CASELESS, $source);
         $pending = [$regex->pattern];
         while (null !== $node = array_pop($pending)) {
             if ($node instanceof QuantifierNode && !$node->node instanceof GroupNode) {
                 $repeated = substr($source, $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition());
-                if (1 !== LibraryPcre::match(self::READ_ALIKE_BY_EVERY_LOCALE, $repeated)) {
+                if (1 !== LibraryPcre::match(self::READ_ALIKE_BY_EVERY_LOCALE, $repeated) || ($isCaseless && 1 === LibraryPcre::match('/[ks]/i', $repeated))) {
                     return true;
                 }
             }

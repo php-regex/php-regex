@@ -248,6 +248,8 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'digits' => ['pattern' => '/(*UTF)^\d+(?:a|b)\w$/', 'shorter' => '/(*UTF)^\d+[ab]\w$/', 'found' => '12bc', 'missed' => '12cc'];
         yield 'a letter of ASCII' => ['pattern' => '/(*UTF)^x+(?:a|b)\w$/', 'shorter' => '/(*UTF)^x+[ab]\w$/', 'found' => 'xxbc', 'missed' => 'xxcc'];
         yield 'a class of ASCII' => ['pattern' => '/(*UTF)^[x-z_]+(?:a|b)\w$/', 'shorter' => '/(*UTF)^[x-z_]+[ab]\w$/', 'found' => 'x_bc', 'missed' => 'x_cc'];
+        yield 'a letter with a third case, where case counts' => ['pattern' => '/(*UTF)^s+(?:a|b)\w$/', 'shorter' => '/(*UTF)^s+[ab]\w$/', 'found' => 'ssbc', 'missed' => 'sscc'];
+        yield 'a letter of two cases, under i' => ['pattern' => '/(*UTF)^x+(?:a|b)\w$/i', 'shorter' => '/(*UTF)^x+[ab]\w$/i', 'found' => 'xXbc', 'missed' => 'xXcc'];
         yield 'a sign behind a backslash' => ['pattern' => '/(*UTF)^\/?\.+(?:a|b)\w$/', 'shorter' => '/(*UTF)^\/?\.+[ab]\w$/', 'found' => '/..bc', 'missed' => '/..cc'];
         yield 'a tab, and all but a sign' => ['pattern' => '/(*UTF)^\t*[^,]*,(?:a|b)\w$/', 'shorter' => '/(*UTF)^\t*[^,]*,[ab]\w$/', 'found' => "\té,bc", 'missed' => "\té,cc"];
         yield 'digits and a sign' => ['pattern' => '/(*UTF)^[\d.\/]+(?:a|b)\w$/', 'shorter' => '/(*UTF)^[\d.\/]+[ab]\w$/', 'found' => '1.5bc', 'missed' => '1.5cc'];
@@ -286,6 +288,8 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a class of the horizontal space in a group of its own' => ['pattern' => '/(*UTF)x(?:[\h])+\w/', 'shorter' => '/(*UTF)x\h+\w/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
         yield 'a vertical space in a group of its own' => ['pattern' => '/(*UTF)x(?:\v)+\w/', 'shorter' => '/(*UTF)x\v+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
         yield 'a newline sequence in a group of its own' => ['pattern' => '/(*UTF)x(?:\R)+\w/', 'shorter' => '/(*UTF)x\R+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
+        yield 's, which has a third case' => ['pattern' => '/(*UTF)(?:s)?\w/i', 'shorter' => '/(*UTF)s?\w/i', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
+        yield 'k under an i of its own, before a repeat no locale decides' => ['pattern' => '/(*UTF)(?i)(?:K)*\w[^,]*/', 'shorter' => '/(*UTF)(?i)K*\w[^,]*/', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'all but a space, in a class' => ['pattern' => '/(*UTF)^[^\s]+$/', 'shorter' => '/(*UTF)^\S+$/', 'subject' => "\u{A0}", 'found' => 0, 'locales' => self::SPACING_LOCALES];
     }
 

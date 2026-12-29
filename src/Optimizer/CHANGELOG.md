@@ -562,7 +562,8 @@ CHANGELOG
    but one of those, except for a flag nothing reads and a backslash no one
    needs: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and
    `/(*NO_JIT)(*UTF)x\w+b/` does not. `(?aD)`, `(?aP)` and `(?aT)` hold nothing
-   back.
+   back. Under `i`, `k` and `s` are held back too: `/(*UTF)s?\w/i` finds `é`
+   there, and `/(*UTF)(?:s)?\w/i` does not.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.
