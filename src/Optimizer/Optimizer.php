@@ -451,6 +451,10 @@ final class Optimizer
             $appliedChanges = [Rewriter::RESPELLED];
         }
 
+        // What the rewrite kept is read once more: a second call finds
+        // nothing left to write shorter.
+        $optimizedPattern = $this->respelled($optimizedPattern, $rewritten, $options)->optimized;
+
         return new OptimizationResult($regex, $optimizedPattern, kinds: array_map(RewriteKind::named(...), $appliedChanges), proven: $proven);
     }
 
@@ -475,8 +479,8 @@ final class Optimizer
 
         if ($originalPattern === $optimizedPatternPart) {
             [$pattern, , $delimiter] = PatternParser::extractPatternAndFlags($regex, $this->parser->target());
-            $closingDelimiter = Delimiters::closing($delimiter);
-            $asWritten = $delimiter.$pattern.$closingDelimiter.$optimizedAst->flags;
+            $body = $delimiter.$pattern.Delimiters::closing($delimiter);
+            $asWritten = self::inPlace($regex, $body.$ast->flags, $body.$optimizedAst->flags) ?? $body.$optimizedAst->flags;
             // A flag that goes takes the backslashes no one needs with it.
             $shorter = $simplify && $optimizedAst->flags !== $ast->flags && self::mayHoldIdleBackslashes($ast) ? $this->keepLayout($regex, $ast, $optimizedAst, false) : null;
 
@@ -499,18 +503,23 @@ final class Optimizer
             return null;
         }
 
-        // The pattern starts at its delimiter, past whitespace only: the
-        // first place it is found is the one.
-        $written = $ast->delimiter.$ast->source.Delimiters::closing($ast->delimiter).$ast->flags;
-        $at = strpos($regex, $written);
-        if (false === $at) {
-            return null;
-        }
-
         $splicer = new LayoutSplicer($this->parser);
         $spliced = $splicer->splice($ast, $optimizedAst, !$laidOut) ?? ($laidOut ? null : $splicer->printed($ast, $optimizedAst));
 
-        return null === $spliced ? null : substr($regex, 0, $at).$spliced.substr($regex, $at + \strlen($written));
+        return null === $spliced ? null : self::inPlace($regex, $ast->delimiter.$ast->source.Delimiters::closing($ast->delimiter).$ast->flags, $spliced);
+    }
+
+    /**
+     * The text of $regex with the pattern in it, delimiters and modifiers
+     * included, written otherwise, or null where it is not written so there.
+     * The pattern starts at its delimiter, past whitespace only: the first
+     * place it is found is the one.
+     */
+    private static function inPlace(string $regex, string $pattern, string $written): ?string
+    {
+        $at = strpos($regex, $pattern);
+
+        return false === $at ? null : substr($regex, 0, $at).$written.substr($regex, $at + \strlen($pattern));
     }
 
     /**

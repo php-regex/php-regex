@@ -26,6 +26,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\Delimiters;
+use PHPRegex\Parser\Syntax\WordEdge;
 use PHPRegex\Parser\Text\Utf8;
 
 /**
@@ -50,6 +51,11 @@ final class LayoutSplicer
      */
     private bool $shortens = false;
 
+    /**
+     * The source of the pattern spliced.
+     */
+    private ?string $source = null;
+
     public function __construct(private readonly RegexParser $parser)
     {
         $this->printer = PatternPrinter::shortened();
@@ -70,6 +76,7 @@ final class LayoutSplicer
         }
 
         $this->printer->open($original);
+        $this->source = $original->source;
         $this->shortens = $shorten;
         $edits = [];
         $this->diff($original->pattern, $rewritten->pattern, $edits);
@@ -194,7 +201,10 @@ final class LayoutSplicer
             // A sequence whose items the rewrite joined into one is that item.
             $before instanceof SequenceNode => $this->diffList($before->children, $after instanceof SequenceNode ? $after->children : [$after], true, $edits),
             $before instanceof AlternationNode && $after instanceof AlternationNode => $this->diffList($before->alternatives, $after->alternatives, false, $edits),
+            // "[[:<:]]" in place of the group around it is written whole: the
+            // tree holds it as a group, and the pattern writes none.
             $before instanceof GroupNode && $after instanceof GroupNode => $before->type === $after->type
+                && WordEdge::isGroup($before, $this->source) === WordEdge::isGroup($after, $this->source)
                 && $before->name === $after->name
                 && $before->flags === $after->flags
                 && $before->usePythonSyntax === $after->usePythonSyntax

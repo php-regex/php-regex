@@ -522,7 +522,8 @@ CHANGELOG
    becomes `/abc/`, no longer `/(?:ab)c/`, `/a{2}(?:ab)/` becomes `/a{3}b/`,
    no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`:
    what a rewrite leaves is read once more by those made before it.
-   A count written `{3,3}` is written `{3}`.
+   A count written `{3,3}` is written `{3}`. The whitespace before the
+   delimiter and after the modifiers stays, a flag that goes included.
  * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
    that is no UTF-8: the spaces between the letters beside such a byte were
    dropped. Those of a group whose brackets go still go with them, as in any
@@ -535,7 +536,10 @@ CHANGELOG
    an item written before its own repeat, `\d\d*` becoming `\d+`; and a
    group that holds nothing together, `/a(?:\d+)b/` becoming `/a\d+b/`.
    Branches of one character each become a class, signs and types too:
-   `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`. Each is
+   `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`. A letter
+   past ASCII stays a branch under `i` without `u`: under a Greek locale,
+   without the JIT, `/[\xF2+]/i` finds the capital of that final sigma, and
+   `/\xF2|\+/i` does not. Each is
    proven as any other rewrite is, and one refused is made again without
    them, but for the `i` and the backslash, which go without a proof where
    the rest is refused or nothing else changes. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the

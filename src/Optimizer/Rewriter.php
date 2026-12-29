@@ -901,15 +901,18 @@ final class Rewriter extends AbstractNodeVisitor
 
             $last = \count($inner) - 1;
             $inner = 0 === $last ? self::ends($inner[0]) : [...self::ends($inner[0]), ...\array_slice($inner, 1, -1), ...self::ends($inner[$last])];
-            if (\count($inner) < 3) {
+            // The items written alike at each end may go on beside it.
+            $opens = $this->repeatRewrites->runLength($inner, false);
+            $closes = $this->repeatRewrites->runLength($inner, true);
+            if ($opens + $closes >= \count($inner)) {
                 array_push($together, ...$inner);
 
                 continue;
             }
 
-            $together[] = $inner[0];
-            array_push($runs, $together, \array_slice($inner, 1, -1));
-            $together = [$inner[\count($inner) - 1]];
+            array_push($together, ...\array_slice($inner, 0, $opens));
+            array_push($runs, $together, \array_slice($inner, $opens, -$closes));
+            $together = \array_slice($inner, -$closes);
         }
 
         return [...$runs, $together];

@@ -153,6 +153,14 @@ final class MemberRewrites
     private bool $readsLettersAlone = false;
 
     /**
+     * Whether a letter past ASCII is read otherwise alone than in a class of
+     * several members: under "i" without UTF, where PCRE2 compares it by its
+     * small letter with no JIT, and has the class hold its other case. The
+     * final sigma of a Greek locale finds its capital in the class alone.
+     */
+    private bool $readsBytesAlone = false;
+
+    /**
      * Whether the running PCRE2, which the sets are asked of, reads the
      * tables of Unicode the target's does.
      */
@@ -185,6 +193,7 @@ final class MemberRewrites
         $this->sets = null;
         $this->together = null;
         $this->readsLettersAlone = false;
+        $this->readsBytesAlone = false;
         $this->coveredIn = [];
         if (null === $this->target || null === $node->source) {
             return;
@@ -200,6 +209,7 @@ final class MemberRewrites
             ? null
             : $this->utf && !str_contains($inForce, 'r');
         $this->readsLettersAlone = $this->utf && null === $this->foldsPastAscii && $this->mayBeCaseless();
+        $this->readsBytesAlone = !$this->utf && $this->mayBeCaseless();
         // The set of a class is read from the tables of the running PCRE2,
         // which are the target's where both are one release.
         $this->readsTheTablesOfTheTarget = $this->target->pcreVersion === PcreTarget::runtime()->pcreVersion;
@@ -219,18 +229,19 @@ final class MemberRewrites
     }
 
     /**
-     * Whether the node is an ASCII letter, or a class of one, that matches
-     * another case in a class of several members.
+     * Whether the node is a letter, or a class of one, that may match
+     * another case in a class of several members: an ASCII one under UTF,
+     * any other without.
      */
     public function isReadAlone(NodeInterface $node): bool
     {
-        if (!$this->readsLettersAlone) {
+        if (!$this->readsLettersAlone && !$this->readsBytesAlone) {
             return false;
         }
 
         [$first, $last] = $this->characters($node instanceof CharClassNode ? $node->expression : $node) ?? [0, 0];
 
-        return $first === $last && $first < 0x80 && Ascii::isAlpha(\chr($first));
+        return $first === $last && ($this->readsLettersAlone ? $first < 0x80 && Ascii::isAlpha(\chr($first)) : $first > 0x7F);
     }
 
     /**

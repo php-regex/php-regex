@@ -60,6 +60,12 @@ final class RepeatRewrites
     private const MAX_COUNT = 65535;
 
     /**
+     * How many bytes an item takes that is compared again with those beside
+     * its group.
+     */
+    private const SHORT_ITEM = 64;
+
+    /**
      * @param int  $minQuantifierCount how many repetitions of an item become a
      *                                 count, at least 2, as OptimizerOptions
      *                                 checks
@@ -313,6 +319,37 @@ final class RepeatRewrites
     }
 
     /**
+     * How many items written alike stand at the start of the list, or at its
+     * end, that would be counted with one more beside them: 1 where nothing
+     * counts the item. An item that is long to read is taken alone, for it
+     * would be read again at each level of nesting.
+     *
+     * @param non-empty-list<NodeInterface> $items
+     *
+     * @return positive-int
+     */
+    public function runLength(array $items, bool $atTheEnd): int
+    {
+        $last = \count($items) - 1;
+        $item = $items[$atTheEnd ? $last : 0];
+        if ($item instanceof QuantifierNode || !self::isShort($item)) {
+            return 1;
+        }
+
+        for ($length = 1; $length <= $last; $length++) {
+            $next = $items[$atTheEnd ? $last - $length : $length];
+            if (!self::isShort($next) || !$this->areNodesEqual($item, $next)) {
+                break;
+            }
+            if (1 === $length && (self::isZeroWidth($item) || $this->isCaptureSensitive($item))) {
+                break;
+            }
+        }
+
+        return $length;
+    }
+
+    /**
      * The repeat with the items written before it counted in, "_____+"
      * being "_{5,}", after what is left of the literal they end, "foo*"
      * being "fo+": null where it repeats another item, or where that is no
@@ -434,6 +471,11 @@ final class RepeatRewrites
         $currentNode = null;
         $currentCount = 0;
         $currentFromQuantifier = false;
+    }
+
+    private static function isShort(NodeInterface $item): bool
+    {
+        return $item->getEndPosition() - $item->getStartPosition() <= self::SHORT_ITEM;
     }
 
     /**

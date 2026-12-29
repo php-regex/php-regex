@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Optimizer;
 
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -24,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class OptimizerIdempotenceTest extends TestCase
 {
+    use PcreGates;
+
     #[Test]
     #[DataProvider('providePatterns')]
     public function test_the_output_optimized_again_is_unchanged(string $pattern, string $optimized, string $subject): void
@@ -40,6 +44,23 @@ final class OptimizerIdempotenceTest extends TestCase
         $twice = $regex->optimize($once->optimized);
         $this->assertSame($once->optimized, $twice->optimized);
         $this->assertSame([], $twice->changes);
+    }
+
+    /**
+     * From 10.43 on PCRE2 skips spaces in the braces of a repeat.
+     */
+    #[Test]
+    public function test_the_spaces_of_a_repeat_go_in_one_call(): void
+    {
+        [$pattern, $optimized] = ['/[^\S]{ 2 }/', '/\s{2}/'];
+        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertSame([1, 0], [preg_match($pattern, " \t"), preg_match($pattern, ' ')]);
+        }
+        $this->assertSame([1, 0], [preg_match($optimized, " \t"), preg_match($optimized, ' ')]);
+
+        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.44']);
+        $this->requiresPcre2('10.43', $pattern);
+        $this->assertSame([$optimized, $optimized], [$regex->optimize($pattern)->optimized, $regex->optimize($optimized)->optimized]);
     }
 
     /**
@@ -83,6 +104,17 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'branches after an item repeated no time, in a capture' => ['pattern' => '/(a{0}(?:a\d|ab))/', 'optimized' => '/(a\d|ab)/', 'subject' => 'xab'];
         yield 'branches after an item repeated no time, in a branch' => ['pattern' => '/x|a{0}(?:b\d|ab)/', 'optimized' => '/x|b\d|ab/', 'subject' => 'yab'];
         yield 'branches after an item repeated no time' => ['pattern' => '/a{0}(?:a|ab)/', 'optimized' => '/a|ab/', 'subject' => 'xab'];
+        yield 'digits that go on out of the group of a word' => ['pattern' => '/^(?:FR\d\d)\d\d$/', 'optimized' => '/^FR\d{4}$/', 'subject' => 'FR2026'];
+        yield 'three that go on in a repeat' => ['pattern' => '/(?:id:\d\d\d)\d+/', 'optimized' => '/id:\d{4,}/', 'subject' => 'xid:20261'];
+        yield 'digits that go on into the group of a word' => ['pattern' => '/\d\d(?:\d\dab)/', 'optimized' => '/\d{4}ab/', 'subject' => 'x1234ab'];
+        yield 'classes that go on out of the group of a word' => ['pattern' => '/(?:0x[a-f][a-f])[a-f][a-f]/', 'optimized' => '/0x[a-f]{4}/', 'subject' => '0xcafe'];
+        yield 'groups that go on out of the group of a word' => ['pattern' => '/^(?:ab(?:\d|cd)(?:\d|cd))(?:\d|cd)(?:\d|cd)$/', 'optimized' => '/^ab(?:\d|cd){4}$/', 'subject' => 'ab1cd2cd'];
+        yield 'digits in two groups' => ['pattern' => '/^(?:(?:FR\d\d)\d)\d$/', 'optimized' => '/^FR\d{4}$/', 'subject' => 'FR2026'];
+        yield 'a backslash that says nothing beside a repeat written shorter' => ['pattern' => '/(?:\%é+){1,}/', 'optimized' => '/(?:%é+)+/', 'subject' => 'x%éé%é'];
+        yield 'a flag that goes, with a newline before the delimiter' => ['pattern' => "\n /\\d-/i", 'optimized' => "\n /\\d-/", 'subject' => '1-'];
+        yield 'one with a newline after it' => ['pattern' => "/\\d-/im\n", 'optimized' => "/\\d-/\n", 'subject' => '1-'];
+        yield 'branches read again and written as they stood, with a newline before them' => ['pattern' => "\n /(?:ftp|https?|feed):\\/\\//xi", 'optimized' => "\n /(?:ftp|https?|feed):\\/\\//xi", 'subject' => 'https://a'];
+        yield 'the edges of a word, each in a group' => ['pattern' => '/(?:[[:<:]])foo(?:[[:>:]])/', 'optimized' => '/[[:<:]]foo[[:>:]]/', 'subject' => 'a foo.'];
         yield 'one that loses its own' => ['pattern' => '/[\>=<^~]{1,}x/', 'optimized' => '/[>=<^~]+x/', 'subject' => 'a>~x'];
     }
 }

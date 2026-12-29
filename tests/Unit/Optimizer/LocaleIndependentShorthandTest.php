@@ -24,6 +24,7 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -141,6 +142,42 @@ final class LocaleIndependentShorthandTest extends TestCase
         }
 
         $this->assertSame($pattern, $optimized);
+    }
+
+    /**
+     * A letter alone is compared by its small letter without the JIT, and a
+     * class holds its other case: the final sigma of Greek finds its capital
+     * in a class alone. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    public function test_a_letter_past_ascii_is_joined_to_no_branch_under_i(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+        $joinings = ['/x(?:\xF2|\+)/i' => '/x[\xF2+]/i', '/x(?:\xF2|a)/i' => '/x[\xF2a]/i', '/x(?:\d|\xF2)/i' => '/x[\d\xF2]/i'];
+        foreach ($joinings as $pattern => $joined) {
+            $this->assertSame([1, 1, 0, 0], [preg_match($pattern, "x\xF2"), preg_match($joined, "x\xF2"), preg_match($pattern, "x\xD3"), preg_match($joined, "x\xD3")]);
+            foreach ([true, false] as $verified) {
+                $this->assertSame($pattern, $regex->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verified))->optimized);
+            }
+        }
+        // A class of the letter alone is that letter.
+        $this->assertSame([1, 1], [preg_match('/x(?:\d|[\xF2])/i', "x\xF2"), preg_match('/x(?:\d|\xF2)/i', "x\xF2")]);
+        $this->assertSame('/x(?:\d|\xF2)/i', $regex->optimize('/x(?:\d|[\xF2])/i')->optimized);
+        // Without "i" nothing compares it with another, nor is a range one letter.
+        $this->assertSame([1, 0], [preg_match('/x(?:\xF2|\+)/', 'x+'), preg_match('/x(?:\xF2|\+)/', "x\xD3")]);
+        $this->assertSame('/x[\xF2+]/', $regex->optimize('/x(?:\xF2|\+)/')->optimized);
+        $this->assertSame([1, 0], [preg_match('/x(?:[\xF2-\xF4]|\+)/i', "x\xF3"), preg_match('/x(?:[\xF2-\xF4]|\+)/i', 'xa')]);
+        $this->assertSame('/x[\xF2-\xF4+]/i', $regex->optimize('/x(?:[\xF2-\xF4]|\+)/i')->optimized);
+
+        setlocale(\LC_CTYPE, ['el_GR.ISO8859-7', 'el_GR.iso88597']);
+        $isGreek = 1 === preg_match('/[\xF2!]/i', "\xD3");
+        foreach ($joinings as $pattern => $joined) {
+            // A later PCRE2 may compare the two alike.
+            if (self::runsAReleaseRead()) {
+                $this->assertSame([0, $isGreek ? 1 : 0], [preg_match(PcreInterpreter::pattern($pattern), "x\xD3"), preg_match(PcreInterpreter::pattern($joined), "x\xD3")], (string) setlocale(\LC_CTYPE, '0'));
+            }
+        }
     }
 
     /**
