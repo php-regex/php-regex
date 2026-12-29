@@ -126,7 +126,8 @@ final class HirTranslator
     private string $startVerbs = '';
 
     /**
-     * Those a set is asked for under.
+     * The start verbs without "(*CASELESS_RESTRICT)", which a set is asked
+     * for under: the restriction is in the flags.
      */
     private string $verbsOfASet = '';
 
@@ -699,12 +700,12 @@ final class HirTranslator
         if ([] !== $codePoints) {
             $flat[] = new LiteralHir($codePoints, $literalStart, $literalEnd);
         }
-        $matchSubject709 = \count($flat);
+        $matchSubject710 = \count($flat);
 
         switch (true) {
-            case 0 === $matchSubject709:
+            case 0 === $matchSubject710:
                 return new EmptyHir($start, $end);
-            case 1 === $matchSubject709:
+            case 1 === $matchSubject710:
                 return $flat[0];
             default:
                 return new ConcatHir($flat, $start, $end);

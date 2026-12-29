@@ -127,7 +127,8 @@ final class HirTranslator
     private string $startVerbs = '';
 
     /**
-     * Those a set is asked for under.
+     * The start verbs without "(*CASELESS_RESTRICT)", which a set is asked
+     * for under: the restriction is in the flags.
      */
     private string $verbsOfASet = '';
 

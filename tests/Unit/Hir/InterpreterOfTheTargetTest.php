@@ -20,6 +20,7 @@ use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -241,11 +242,77 @@ final class InterpreterOfTheTargetTest extends TestCase
         $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
         $this->assertSame(1 === $folded, !$solver->intersection('/(*NO_JIT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
 
-        // A class beside a type is asked of the PCRE2 that runs, and
-        // "(*CASELESS_RESTRICT)" opens a pattern from 10.45 on: before it the
-        // solver reads no such class.
+        // A class beside a type is asked of the PCRE2 that runs, and an
+        // older one reads this one otherwise than the target.
         $this->requiresPcre2('10.45', 'A class under "(*CASELESS_RESTRICT)"');
         $this->assertSame(1 === $restricted, !$solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
+    }
+
+    /**
+     * A type, a property and a POSIX class hold a letter under the
+     * restriction as without it.
+     */
+    #[Test]
+    #[DataProvider('provideAtomsThatHoldALetter')]
+    public function test_the_solver_reads_what_holds_a_letter_under_the_case_restriction(string $atom): void
+    {
+        $this->assertSame([1, 0], [preg_match('/^x'.$atom.'c$/iu', 'xbc'), preg_match('/^x'.$atom.'c$/iu', 'xb')]);
+        $pattern = '/(*CASELESS_RESTRICT)^x'.$atom.'c$/iu';
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45'), EngineProbe::compiles($pattern));
+
+        // The atom is asked of the PCRE2 that runs, under the restriction.
+        $this->requiresPcre2('10.45', '"(*CASELESS_RESTRICT)"');
+        $this->assertSame([1, 0], [preg_match($pattern, 'xbc'), preg_match($pattern, 'xb')]);
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertSame([false, true], [$solver->intersection($pattern, '/^xbc$/u')->isEmpty, $solver->intersection($pattern, '/^xb$/u')->isEmpty]);
+    }
+
+    /**
+     * @return iterable<string, array{atom: string}>
+     */
+    public static function provideAtomsThatHoldALetter(): iterable
+    {
+        yield 'any character' => ['atom' => '.'];
+        yield 'a word character' => ['atom' => '\w'];
+        yield 'all but a digit' => ['atom' => '\D'];
+        yield 'all but a newline' => ['atom' => '\N'];
+        yield 'a word character and a sign' => ['atom' => '[\w-]'];
+        yield 'a letter' => ['atom' => '\p{L}'];
+        yield 'a POSIX class' => ['atom' => '[[:alpha:]]'];
+        yield 'every character, as two types' => ['atom' => '[\s\S]'];
+        yield 'all but a space and a digit' => ['atom' => '[^\s\d]'];
+        yield 'a letter of a script, in a class' => ['atom' => '[\p{Latin}\d]'];
+    }
+
+    /**
+     * An extended class parts "k" from the Kelvin sign under the restriction,
+     * as "[k]" does.
+     */
+    #[Test]
+    #[DataProvider('provideOptionsThatRestrict')]
+    public function test_the_solver_reads_an_extended_class_under_the_case_restriction(string $verbs, string $flags): void
+    {
+        $pattern = '/'.$verbs.'^x(?[ [a-z] & [k-m] ])b$/'.$flags;
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45'), EngineProbe::compiles($pattern));
+
+        // The library asks the engine that runs what such a class holds.
+        $this->requiresPcre2('10.45', 'An extended class');
+        $found = [preg_match($pattern, 'xKb'), preg_match($pattern, "x\u{212A}b"), preg_match($pattern, 'xab')];
+        $this->assertSame([1, 0, 0], $found);
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertSame($found, array_map(static fn (string $asked): int => $solver->intersection($pattern, $asked)->isEmpty ? 0 : 1, ['/^xKb$/u', '/^x\x{212A}b$/u', '/^xab$/u']));
+    }
+
+    /**
+     * @return iterable<string, array{verbs: string, flags: string}>
+     */
+    public static function provideOptionsThatRestrict(): iterable
+    {
+        yield 'the verb' => ['verbs' => '(*CASELESS_RESTRICT)', 'flags' => 'iu'];
+        yield 'the verb, under (*UTF)' => ['verbs' => '(*UTF)(*CASELESS_RESTRICT)', 'flags' => 'i'];
+        yield 'the option' => ['verbs' => '(?r)', 'flags' => 'iu'];
     }
 
     /**

@@ -21,7 +21,6 @@ use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Hir\ConcatHir;
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\LookHir;
-use PHPRegex\Parser\Hir\OpaqueHir;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
@@ -241,10 +240,7 @@ final class ClassSetEnginePathsTest extends TestCase
      * Under "i", "\p{Lu}", "\p{Ll}" and "\p{Lt}" match every cased letter
      * from PCRE2 10.45, and as written before it: a caseless atom naming
      * one is read as the target's release reads it, whatever engine runs.
-     * Under "r", which an engine before 10.43 refuses, it is known where it
-     * negates nothing and its set under "i" holds no character "r" parts,
-     * "k" or "s": "\p{Lt}" before 10.45 alone, and a class holding it,
-     * negated or not.
+     * Under "r", which an engine before 10.43 refuses, it holds the same.
      *
      * Engine: "/(?i)\p{Lt}/u" and "/(?ir)(?=\p{Lt})A/u" on "A": 0 on PCRE2
      * 10.40 (the second refused) and 10.44, 1 on 10.50.
@@ -264,19 +260,19 @@ final class ClassSetEnginePathsTest extends TestCase
         $this->assertSame(0, preg_match('/\p{Lt}/u', 'A'));
 
         // Each atom under "i" in words every release reads alike, before
-        // 10.45 and from it, and whether it is known under "ir" on each.
+        // 10.45 and from it.
         $asked = [0x21, 0x41, 0x4B, 0x58, 0x61, 0x6B, 0x78, 0x17F, 0x1C4, 0x1C5, 0x1C6, 0x2B0, 0x212A];
         foreach ([
-            '\p{Lt}' => ['\p{Lt}', '\p{L&}', true, false],
-            '\p{Lu}' => ['\p{Lu}', '\p{L&}', false, false],
-            '\p{Ll}' => ['\p{Ll}', '\p{L&}', false, false],
-            '\P{Lt}' => ['\P{Lt}', '\P{L&}', false, false],
-            '\p{^Lt}' => ['\P{Lt}', '\P{L&}', false, false],
-            "\\p{ l\t_T }" => ['\p{Lt}', '\p{L&}', true, false],
-            '[\p{Lt}x]' => ['[\p{Lt}xX]', '[\p{L&}xX]', true, false],
-            '[^\p{Lt}]' => ['[^\p{Lt}]', '[^\p{L&}]', true, false],
-        ] as $atom => [$writtenBefore, $writtenFrom, $restrictBefore, $restrictFrom]) {
-            foreach ([[$before1045, $writtenBefore, $restrictBefore], [$from1045, $writtenFrom, $restrictFrom]] as [$target, $written, $knownUnderRestrict]) {
+            '\p{Lt}' => ['\p{Lt}', '\p{L&}'],
+            '\p{Lu}' => ['\p{Lu}', '\p{L&}'],
+            '\p{Ll}' => ['\p{Ll}', '\p{L&}'],
+            '\P{Lt}' => ['\P{Lt}', '\P{L&}'],
+            '\p{^Lt}' => ['\P{Lt}', '\P{L&}'],
+            "\\p{ l\t_T }" => ['\p{Lt}', '\p{L&}'],
+            '[\p{Lt}x]' => ['[\p{Lt}xX]', '[\p{L&}xX]'],
+            '[^\p{Lt}]' => ['[^\p{Lt}]', '[^\p{L&}]'],
+        ] as $atom => [$writtenBefore, $writtenFrom]) {
+            foreach ([[$before1045, $writtenBefore], [$from1045, $writtenFrom]] as [$target, $written]) {
                 $matched = array_values(array_filter($asked, static fn (int $codePoint): bool => 1 === preg_match('/^'.$written.'$/u', mb_chr($codePoint, 'UTF-8'))));
                 foreach (['i', 'ir'] as $modifiers) {
                     $label = \sprintf('%s under %s on PCRE2 %s', json_encode($atom), $modifiers, $target->pcreVersion);
@@ -287,12 +283,6 @@ final class ClassSetEnginePathsTest extends TestCase
                     }
 
                     $set = ClassSetProvider::query($atom, true, $modifiers, '', true, null, null, $target);
-                    if ('ir' === $modifiers && !$knownUnderRestrict) {
-                        $this->assertNull($set, $label);
-
-                        continue;
-                    }
-
                     // The set is read from the running engine: it is not
                     // known where that engine refuses the name.
                     if (null === $set && !$readsName) {
@@ -313,31 +303,95 @@ final class ClassSetEnginePathsTest extends TestCase
         $this->assertTrue(ClassSetProvider::query('\p{Nd}', true, 'i', '', true, null, null, $releaseApart)?->contains(0x30));
 
         // The target the translator reads the atom for: "A" is no title
-        // letter before 10.45, and one of every cased letter from it, a set
-        // "r" may change.
-        foreach ([['/(?i)(?=\p{Lt})A/u', $before1045, false], ['/(?ir)(?=\p{Lt})A/u', $before1045, false], ['/(?i)(?=\p{Lt})A/u', $from1045, true], ['/(?ir)(?=\p{Lt})A/u', $from1045, null]] as [$pattern, $target, $takesTheLetter]) {
+        // letter before 10.45, and one of every cased letter from it.
+        foreach ([['/(?i)(?=\p{Lt})A/u', $before1045, false], ['/(?ir)(?=\p{Lt})A/u', $before1045, false], ['/(?i)(?=\p{Lt})A/u', $from1045, true], ['/(?ir)(?=\p{Lt})A/u', $from1045, true]] as [$pattern, $target, $takesTheLetter]) {
             $label = $pattern.' on PCRE2 '.$target->pcreVersion;
             $look = (new HirTranslator($target))->translate(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $target->pcreVersion, 'runtime_pcre_validation' => false])->parse($pattern));
             $this->assertInstanceOf(ConcatHir::class, $look);
             $this->assertInstanceOf(LookHir::class, $look->parts[0]);
             $body = $look->parts[0]->body;
-            if (null === $takesTheLetter) {
-                $this->assertInstanceOf(OpaqueHir::class, $body, $label);
-
-                continue;
-            }
-
             $this->assertInstanceOf(ClassHir::class, $body, $label);
             $this->assertSame($takesTheLetter, $body->set->contains(0x41), $label);
         }
     }
 
     /**
+     * Before 10.45 a negated type or POSIX class kept to ASCII loses what it
+     * holds past U+00FF beside a member that reaches past it too, as "k" does
+     * under "i", or a POSIX class: such a class is not known for a target the
+     * running engine reads otherwise than.
+     */
+    #[Test]
+    #[DataProvider('provideNegatedClassesKeptToAscii')]
+    public function test_a_negated_class_kept_to_ascii_beside_a_member_is_read_for_its_own_release(string $atom, string $modifiers, string $startVerbs, bool $unicodeFlag): void
+    {
+        $holds = PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember);
+        $pattern = '/'.$startVerbs.('' === $modifiers ? '' : '(?'.$modifiers.')').'^'.$atom.'$/'.($unicodeFlag ? 'u' : '');
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AsciiOptions) || '' === $modifiers, EngineProbe::compiles($pattern));
+        if (EngineProbe::compiles($pattern)) {
+            $this->assertSame([$holds ? 1 : 0, 1, 0], [preg_match($pattern, "\u{660}"), preg_match($pattern, 'k'), preg_match($pattern, 'b')], 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $own = ClassSetProvider::query($atom, true, $modifiers, $startVerbs, $unicodeFlag, target: PcreTarget::runtime());
+        if (null !== $own) {
+            $this->assertSame([$holds, true, false], [$own->contains(0x660), $own->contains(0x6B), $own->contains(0x62)]);
+        }
+        $this->assertSame(EngineProbe::compiles($pattern), null !== $own);
+        $this->assertNull(ClassSetProvider::query($atom, true, $modifiers, $startVerbs, $unicodeFlag, target: new PcreTarget(80400, $holds ? '10.44' : '10.50')));
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, modifiers: string, startVerbs: string, unicodeFlag: bool}>
+     */
+    public static function provideNegatedClassesKeptToAscii(): iterable
+    {
+        yield 'all but a word character' => ['atom' => '[\Wk]', 'modifiers' => 'ia', 'startVerbs' => '', 'unicodeFlag' => true];
+        yield 'all but a word character, with its own option' => ['atom' => '[\Wk]', 'modifiers' => 'iaW', 'startVerbs' => '', 'unicodeFlag' => true];
+        yield 'all but a letter' => ['atom' => '[[:^alpha:]k]', 'modifiers' => 'iaP', 'startVerbs' => '', 'unicodeFlag' => true];
+        yield 'a POSIX class, without the properties of Unicode' => ['atom' => '[\W[:digit:]k]', 'modifiers' => '', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false];
+    }
+
+    /**
+     * Alone, or beside a character that reaches no further, it holds the same
+     * in every release.
+     */
+    #[Test]
+    #[DataProvider('provideNegatedClassesReadAlike')]
+    public function test_a_negated_class_that_loses_nothing_is_read_for_every_release(string $atom, string $startVerbs, bool $unicodeFlag, string $modifiers): void
+    {
+        $pattern = '/'.$startVerbs.('' === $modifiers ? '' : '(?'.$modifiers.')').'^'.$atom.'$/'.($unicodeFlag ? 'u' : '');
+        $this->assertSame('' === $modifiers || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
+        // The running engine is asked for the set: one that does not know the
+        // option knows no set either.
+        if ('' !== $modifiers) {
+            $this->requiresPcre2('10.43', 'The ASCII options');
+        }
+        $this->assertSame([1, 0], [preg_match($pattern, "\u{660}"), preg_match($pattern, 'b')]);
+
+        foreach (['10.44', '10.50'] as $release) {
+            $set = ClassSetProvider::query($atom, true, $modifiers, $startVerbs, $unicodeFlag, target: new PcreTarget(80400, $release));
+            $this->assertSame([true, false], [$set?->contains(0x660), $set?->contains(0x62)], $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, startVerbs: string, unicodeFlag: bool, modifiers: string}>
+     */
+    public static function provideNegatedClassesReadAlike(): iterable
+    {
+        yield 'a type alone in its class' => ['atom' => '[\W]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'a'];
+        yield 'a POSIX class alone' => ['atom' => '[[:^alpha:]]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'aP'];
+        yield 'a POSIX class alone, without the properties of Unicode' => ['atom' => '[[:^alpha:]]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => ''];
+        yield 'a type beside a letter, without the properties of Unicode' => ['atom' => '[\Wk]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => ''];
+    }
+
+    /**
      * Under "r" an atom gets one answer whatever engine runs, a PCRE2 older
-     * than 10.43 refusing "r": a class is read from its members, any other
-     * atom, and a type or a property among the members, from its set under
-     * "i" when that set holds nothing "r" parts and the atom negates
-     * nothing, null otherwise.
+     * than 10.43 refusing "r": a class is read from its members, and a type,
+     * a property or a class made of those alone holds what it does under
+     * "i", for "r" parts letters that are written. Any other atom is read
+     * from its set under "i" when that set holds nothing "r" parts and the
+     * atom negates nothing, null otherwise.
      *
      * @param list<array{int, int}>|string|null $ranges the set, or the atom that has the same without an option
      */
@@ -368,11 +422,15 @@ final class ClassSetEnginePathsTest extends TestCase
         yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'ranges' => '\\d'];
         yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'ranges' => '\\p{Nd}'];
         yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'ranges' => '[\\dKk]'];
-        yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => null];
+        yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => '\\w'];
+        yield 'all but a type holding k' => ['atom' => '\\W', 'startVerbs' => '', 'ranges' => '\\W'];
+        yield 'a property holding k' => ['atom' => '\\p{L}', 'startVerbs' => '', 'ranges' => '\\p{L}'];
+        yield 'any character but a newline' => ['atom' => '\\N', 'startVerbs' => '', 'ranges' => '\\N'];
         yield 'a class of anything but a type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => '\\D'];
         yield 'a type and k negated, behind the end of a quote' => ['atom' => '[\\E^\\dk]', 'startVerbs' => '', 'ranges' => '[^\\dKk]'];
         yield 'a type and k negated, behind a space' => ['atom' => '[^ k\\d]', 'startVerbs' => '', 'ranges' => '[^ Kk\\d]'];
-        yield 'a type holding k, beside a digit' => ['atom' => '[\\w1]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a type holding k, beside a digit' => ['atom' => '[\\w1]', 'startVerbs' => '', 'ranges' => '\\w'];
+        yield 'all but a type and a property' => ['atom' => '[^\\s\\p{Nd}]', 'startVerbs' => '', 'ranges' => '[^\\s\\p{Nd}]'];
         yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'ranges' => null];
     }
 

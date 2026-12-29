@@ -709,6 +709,13 @@ CHANGELOG
    the solver read as in force all through the pattern:
    `/(*CASELESS_RESTRICT)^(?-r:k)$/iu` matches the Kelvin sign, U+212A, and
    was said to match what `/(*CASELESS_RESTRICT)^k$/iu` does.
+ * The solver reads `.`, the types, the properties and the POSIX classes under
+   `i` with `r`: `/^\w\w*$/iur` and `/^\w+$/iur` were not compared, as `\w`
+   holds `k` and `s`. `r` parts letters that are written, and these write none.
+ * A class that holds `\D`, `\S`, `\W` or a negated POSIX class kept to ASCII
+   beside another member, `[\Wk]` under `(?a)`, is not known for a target the
+   running PCRE2 reads otherwise than: up to 10.44 it leaves out what is past
+   U+00FF, and an intersection with U+0660 was said to be empty for 10.50.
  * `rewritesAlikeInPlace()` and `matchEquivalent()` read each node of a
    pattern and each set of characters once to tell whether two patterns are
    built alike, however many nodes hold the set and however deep the node
