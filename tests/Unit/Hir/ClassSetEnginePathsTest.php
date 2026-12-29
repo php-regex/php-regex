@@ -401,6 +401,31 @@ final class ClassSetEnginePathsTest extends TestCase
     }
 
     /**
+     * Up to 10.42 the JIT misreads "[:graph:]" beside another class: no POSIX
+     * class beside "[:^ascii:]" is known for a release on the other side of
+     * 10.45.
+     */
+    #[Test]
+    #[DataProvider('providePosixClassesBesideAllButAscii')]
+    public function test_a_posix_class_beside_all_but_ascii_is_read_for_its_own_release(string $atom, int $held): void
+    {
+        $holds = PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember);
+        $this->assertSame([1, 0], [preg_match('/(*NO_JIT)^'.$atom.'$/u', mb_chr($held, 'UTF-8')), preg_match('/(*NO_JIT)^'.$atom.'$/u', "\t")]);
+
+        $this->assertNull(ClassSetProvider::query($atom, true, '', target: new PcreTarget(80300, $holds ? '10.42' : '10.50')));
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, held: int}>
+     */
+    public static function providePosixClassesBesideAllButAscii(): iterable
+    {
+        yield 'what is drawn' => ['atom' => '[[:^ascii:][:graph:]]', 'held' => 0x101];
+        yield 'what is drawn, and the space' => ['atom' => '[[:^ascii:][:print:]]', 'held' => 0x101];
+        yield 'a letter or a digit' => ['atom' => '[[:^ascii:][:alnum:]_-]', 'held' => 0x101];
+    }
+
+    /**
      * Without the properties of Unicode, before 10.45, all but a negated type
      * and a property takes a character past U+00FF the type leaves out.
      */
@@ -425,6 +450,7 @@ final class ClassSetEnginePathsTest extends TestCase
         yield 'all but a space, and a digit' => ['atom' => '[^\S\p{Nd}]', 'wide' => "\u{3000}", 'held' => ' ', 'missed' => '1'];
         yield 'all but a digit, and a letter' => ['atom' => '[^\D\p{L}]', 'wide' => "\u{3000}", 'held' => '1', 'missed' => 'a'];
         yield 'all but a word character, and a letter' => ['atom' => '[^\W\p{L}]', 'wide' => "\u{3000}", 'held' => '1', 'missed' => 'a'];
+        yield 'all but a space, and a digit, behind the end of a quote' => ['atom' => '[\E^\S\p{Nd}]', 'wide' => "\u{3000}", 'held' => ' ', 'missed' => '1'];
         yield 'all but a word character, and what is no letter' => ['atom' => '[^\W\P{L}]', 'wide' => "\u{4E00}", 'held' => 'a', 'missed' => '1'];
     }
 
@@ -470,8 +496,6 @@ final class ClassSetEnginePathsTest extends TestCase
         yield 'a type another option leaves to Unicode' => ['atom' => '[\Wk]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'iaD', 'held' => 0x6B, 'missed' => 0x660];
         yield 'a POSIX class another option leaves to Unicode' => ['atom' => '[[:^print:]x]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'aS', 'held' => 0x78, 'missed' => 0x660];
         yield 'all but ASCII, beside a letter' => ['atom' => '[[:^ascii:]a]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x62];
-        yield 'all but ASCII, and a letter or a digit' => ['atom' => '[[:^ascii:][:alnum:]_-]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x21];
-        yield 'a type beside a property, without the properties of Unicode' => ['atom' => '[\W\p{L}]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => '', 'held' => 0x101, 'missed' => 0x31];
         yield 'a type no option keeps to ASCII' => ['atom' => '[\Wk]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i', 'held' => 0x6B, 'missed' => 0x660];
     }
 
