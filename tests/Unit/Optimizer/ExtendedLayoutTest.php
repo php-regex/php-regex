@@ -237,6 +237,12 @@ final class ExtendedLayoutTest extends TestCase
             'subject' => 'ef',
         ];
 
+        yield 'one whose branch a class wrote before it' => [
+            'pattern' => "/^(?:\n\t  (?: [e]f | gh )\n\t| foo\\d\n\t| (?: ef | ij )\n)$/x",
+            'expected' => "/^(?:\n\t  ef | gh\n\t| foo\\d\n\t| ij\n)$/x",
+            'subject' => 'ij',
+        ];
+
         yield 'one first, that another writes later' => [
             'pattern' => "/^(?:\n\t  (?: a | b )\n\t| foo\\d\n\t| [ab]\n\t| (?: ef | gh )\n)$/x",
             'expected' => "/^(?:\n\t  [ab]\n\t| foo\\d\n\t| ef | gh\n)$/x",

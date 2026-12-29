@@ -529,11 +529,8 @@ final class LayoutSplicer
     private static function branchesPaired(array $before, array $after): array
     {
         $texts = array_map(self::written(...), $after);
-        $places = [];
-        foreach (array_reverse($texts, true) as $place => $text) {
-            $places[$text][] = $place;
-        }
-
+        // The first place of each: the rewrite writes a branch once.
+        $places = array_flip(array_reverse($texts, true));
         $parts = $between = $seen = [];
         $next = 0;
         foreach ($before as $branch) {
@@ -541,21 +538,15 @@ final class LayoutSplicer
             self::addBranchesHeld($branch, $held);
             $written = [];
             foreach (array_map(self::written(...), $held) as $text) {
-                // The rewrite writes a branch once.
                 if (!isset($seen[$text])) {
                     $seen[$text] = true;
                     $written[] = $text;
                 }
             }
 
-            $first = $written[0] ?? '';
-            while ([] !== ($places[$first] ?? []) && end($places[$first]) < $next) {
-                array_pop($places[$first]);
-            }
-
             $count = \count($written);
-            $place = [] === ($places[$first] ?? []) ? null : end($places[$first]);
-            if (null === $place || 0 === $count || \array_slice($texts, $place, $count) !== $written) {
+            $place = $places[$written[0] ?? ''] ?? -1;
+            if ($place < $next || 0 === $count || \array_slice($texts, $place, $count) !== $written) {
                 $between[] = [$branch, $count, \count($held) === \count(array_filter($held, self::isOneCharacter(...)))];
 
                 continue;
