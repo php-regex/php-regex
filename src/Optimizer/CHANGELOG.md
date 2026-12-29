@@ -561,8 +561,8 @@ CHANGELOG
    `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
    `/(*UTF)\w/` finds nothing. So does `\W`: `/(*UTF)(?:^|\W)\w/` finds `é`
    under `ru_RU.KOI8-R`, and `/(*UTF)(?:^|[^\w])\w/` does not. No rewrite is
-   made there of a pattern that holds `\w`, `\W`, `\s`, `\S`, `[[:<:]]` or
-   `[[:>:]]` and a lookahead: from PCRE2 10.43 `/(*UTF)(?=\w)\S/` finds `é` under
+   made there of a pattern that holds `\w`, `\W`, `\s`, `\S` or `[[:<:]]` and
+   a lookahead that is not negative: from PCRE2 10.43 `/(*UTF)(?=\w)\S/` finds `é` under
    `fr_FR.ISO8859-1`, and `/(*UTF)(?:(?=\w))\S/` does not. Nor is one that
    repeats one of these types outside a group, nor, in a pattern that holds one
    of these, anything but digits, a dot, characters of ASCII or all
@@ -572,6 +572,11 @@ CHANGELOG
    back, nor does a POSIX class: `/(*UTF)x(?:\h)+[[:alpha:]]/` becomes
    `/(*UTF)x\h+[[:alpha:]]/`. Under `i`, `i`, `k` and `s` are held back too, which may have a case past
    ASCII: `/(*UTF)s?\w/i` finds `é` there, and `/(*UTF)(?:s)?\w/i` does not.
+ * `[[:<:]]` and `[[:>:]]` stay as written in a pattern that keeps `\w` to
+   ASCII, by `(?aW)` or `(?a)`: `/(?aW)é[[:>:]]/u` finds `é` in `éa`, where
+   `/(?aW)é\b(?<=\w)/u`, which `Modernizer` wrote, finds nothing. The
+   optimizer wrote it too with `verifyWithAutomata: false`, and the check
+   refused it: `/(?aW)(?:é)[[:>:]]/u` becomes `/(?aW)é[[:>:]]/u`.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.

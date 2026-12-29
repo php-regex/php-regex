@@ -48,6 +48,7 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
  * Transforms the AST to apply optimizations, returning a new, simplified AST.
@@ -217,7 +218,7 @@ final class Rewriter extends AbstractNodeVisitor
             return $node;
         }
 
-        return new RegexNode($optimizedPattern, $optimizedFlags, $node->delimiter, $node->startPosition, $node->endPosition);
+        return new RegexNode($optimizedPattern, $optimizedFlags, $node->delimiter, $node->startPosition, $node->endPosition, WordEdge::sourceOf($node));
     }
 
     /**

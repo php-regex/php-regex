@@ -19,7 +19,7 @@
 PHPRegex Optimizer
 ==================
 
-Rewrites regex patterns into shorter equivalents and modernizes old syntax; equivalence can be proven, opt-in, by regex-automata.
+Rewrites regex patterns into shorter equivalents and modernizes old syntax, each rewrite proven equivalent by regex-automata.
 
 Documentation: [php-regex.com](https://php-regex.com) — the [API reference](https://php-regex.com/reference/api/) documents `optimize()`, and the [correctness contracts](https://php-regex.com/reference/correctness-contracts/) spell out what each rewrite must prove.
 
@@ -30,7 +30,7 @@ Features
 * Repeated items collapse into a quantifier, `/aaaa/` becoming `/a{4}/`, from `min_quantifier_count` repetitions on
 * Alternatives sharing a prefix share it, `/abc|abd/` becoming `/ab(?:c|d)/` — opt-in
 * A quantifier becomes possessive where nothing after it can take back what it matched, `/[0-9]+;/` becoming `/\d++;/` — opt-in
-* Each rewrite can be proven by the automata engine to write the same `$matches`, or at least to match the same strings, before it is offered — opt-in
+* Each rewrite is proven by the automata engine to write the same `$matches`, or to read as the pattern does, before it is offered — on by default
 * `RedosRepairer` repairs a pattern open to catastrophic backtracking, `/^(a+)+$/` becoming `/^(a+)$/`, each repair proven linear and, where the solvers can tell, proven to match the same subjects and to write the same `$matches`
 * A `Modernizer` visitor cleans legacy syntax: unneeded escapes dropped, redundant non-capturing groups unwrapped, `\1` written `\g{1}`
 * A pattern that cannot be improved comes back unchanged, with an empty change log
@@ -81,8 +81,8 @@ which is proven whatever the option says. A pattern where a call runs a repeat
 whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in
 the group it calls or anywhere when the pattern calls itself whole and the
 target is older than PCRE2 10.50, is not
-rewritten at all, whatever the options say, but for a useless `s`, `m` or `i`
-and its idle backslashes:
+rewritten at all, whatever the options say, but for a useless `s` or `m` and,
+under `simplify`, a useless `i` and its idle backslashes:
 PCRE2 compiles such a pattern by how all of it is written, and its JIT then
 misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero
 repeat, as `/(a+b)c(?1)d/` finds nothing in `abcabcabd` with the JIT where
@@ -105,9 +105,9 @@ the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes
 `/a++(?!b)c/`, the `c` failing there. `/a+(?!b)/` stays greedy, as it finds
 `a` in `aab` where `/a++(?!b)/` finds nothing, and so does `/a+(?=a)/`. A
 rewrite refused for what `simplify` takes out is made again without it, and one
-refused whole still loses the `s`, the `m` or the `i` nothing in the pattern
-reads and its idle backslashes, which moves no bracket and no repeat and needs
-no proof: `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group PCRE2 reads to make
+refused whole still loses the `s` or the `m` nothing in the pattern reads and,
+under `simplify`, such an `i` and its idle backslashes, which moves no bracket
+and no repeat and needs no proof: `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group PCRE2 reads to make
 `a+` possessive kept.
 A group a DEFINE holds that no call runs is read as any other:
 `/(?(DEFINE)(?<n>a+b?))a/` becomes `/(?(DEFINE)(?<n>a++b?))a/`. A group that
@@ -147,7 +147,7 @@ pattern sets on what PCRE2 spends on a match, `(*LIMIT_MATCH=n)`,
 possessive one may spend more of it without the JIT:
 `/(*LIMIT_MATCH=4)c(?:ab)+e/` matches `cababe`, on which
 `/(*LIMIT_MATCH=4)c(?:ab)++e/` gives up. A repeated character or class spends
-no more, and is still made possessive there. Every repetition inside a group a call runs, a group a DEFINE
+no more: `/(*LIMIT_MATCH=9)a+b/` still becomes `/(*LIMIT_MATCH=9)a++b/`. Every repetition inside a group a call runs, a group a DEFINE
 holds included, and everywhere in a pattern that calls itself whole, stays
 greedy, whatever follows it: PCRE2's JIT, which PHP runs by default, misses
 matches of a possessive quantifier there that its interpreter finds.
@@ -164,9 +164,10 @@ reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 
 A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
 `$unusedFlags`, where the JIT of the target may misread it. Under `simplify` the
-idle backslashes go there too, and so does an `i` where nothing the pattern
-writes may have another case, a character past ASCII included: PCRE2 compiles a
-character otherwise under `i`, and finds the same matches. Under
+idle backslashes go there too. An `i`, given or not, goes there under `simplify`
+alone, and only where nothing the pattern writes may have another case, which a
+letter or a character past ASCII may: PCRE2 compiles a character otherwise under
+`i`, and `/(19|1)\d+\1/i` keeps it for 10.42. Under
 `possessive` it is first made again without the possessive quantifiers, and the
 other rewrites ship where the JIT reads them right. The JIT of
 10.35 to 10.42, which PHP 7.4.12 to 8.3 bundle, remembers where a repeat of one
@@ -285,10 +286,10 @@ $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/', new OptimizerOptions(ve
 echo $result->optimized, PHP_EOL; // /\d{4}/
 ```
 
-The optimizer drops on its own the `s` no dot reads and the `m` no `^` or
-`$` reads. The flags it cannot judge alone, an `i`, an `x` or a `D` the
-linter's useless-flag rules call useless, go when the caller names them,
-third:
+The optimizer drops on its own the `s` no dot reads, the `m` no `^` or `$`
+reads and, under `simplify`, the `i` no letter reads. The flags it cannot judge
+alone, an `x`, a `D` or an `i` beside a letter the linter's useless-flag rules
+call useless, go when the caller names them, third:
 
 ```php
 use PHPRegex\Optimizer\Optimizer;

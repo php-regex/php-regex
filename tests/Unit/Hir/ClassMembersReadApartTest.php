@@ -397,10 +397,13 @@ final class ClassMembersReadApartTest extends TestCase
     #[DataProvider('provideRewritesBesideAClassThatTakesMore')]
     public function test_a_class_that_takes_more_than_it_says_keeps_the_pattern_as_written(string $pattern, string $shorter, string $later, string $subject, string $last, int $found): void
     {
-        $this->assertSame([$found, $found], [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)]);
+        $this->assertSame([$found, $found, $found], array_map(static fn (string $written): int|false => preg_match('/(*NO_JIT)'.substr($written, 1), $subject), [$pattern, $shorter, $later]));
         if (self::runsTheJit()) {
             $loses = !PcreTarget::runtime()->pcreAtLeast('10.42' === $last ? '10.43' : '10.45') && ('10.42' === $last || PcreTarget::runtime()->pcreAtLeast('10.43'));
             $this->assertSame($loses ? [1, 0] : [$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], 'PCRE2 '.\PCRE_VERSION);
+            if (!$loses) {
+                $this->assertSame($found, preg_match($later, $subject), 'PCRE2 '.\PCRE_VERSION);
+            }
         }
 
         foreach ([true, false] as $isChecked) {

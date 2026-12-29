@@ -16,6 +16,7 @@ namespace PHPRegex\Parser\Syntax;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 
 /**
@@ -28,6 +29,18 @@ use PHPRegex\Parser\Node\SequenceNode;
 final class WordEdge
 {
     private function __construct() {}
+
+    /**
+     * The source of a pattern that writes "[[:<:]]" or "[[:>:]]", null for any
+     * other: a tree made from the pattern tells its edges by it, and without
+     * it says "\w" where an edge looks at a word character no option narrows.
+     */
+    public static function sourceOf(RegexNode $node): ?string
+    {
+        $source = $node->source ?? '';
+
+        return str_contains($source, '[[:<:]]') || str_contains($source, '[[:>:]]') ? $source : null;
+    }
 
     /**
      * Whether the group is "[[:<:]]" or "[[:>:]]" as the source writes it,

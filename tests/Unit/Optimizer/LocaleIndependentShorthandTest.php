@@ -22,6 +22,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,6 +42,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LocaleIndependentShorthandTest extends TestCase
 {
+    use JitReadings;
     use LinearTimeAssertions;
 
     /**
@@ -133,7 +135,10 @@ final class LocaleIndependentShorthandTest extends TestCase
             self::SPACING_LOCALES => preg_match('/[^[:space:]]/', "\xA0"),
             default => preg_match('/[^[:alpha:]]/', "\xE9"),
         };
-        $this->assertSame($told, preg_match($shorter, $subject) !== preg_match($pattern, $subject), \sprintf('%s and %s on %s under %s.', $pattern, $shorter, bin2hex($subject), (string) setlocale(\LC_CTYPE, '0')));
+        // A later PCRE2 may read a class and a type by the same tables.
+        if (self::runsAReleaseRead()) {
+            $this->assertSame($told, preg_match($shorter, $subject) !== preg_match($pattern, $subject), \sprintf('%s and %s on %s under %s.', $pattern, $shorter, bin2hex($subject), (string) setlocale(\LC_CTYPE, '0')));
+        }
 
         $this->assertSame($pattern, $optimized);
     }
@@ -149,7 +154,7 @@ final class LocaleIndependentShorthandTest extends TestCase
         setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
         $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
         [$pattern, $shorter] = ['/(?aW)[\w]/u', '/(?aW)\w/u'];
-        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+        if (self::runsAReleaseRead() && PcreTarget::runtime()->pcreAtLeast('10.43')) {
             $this->assertSame([$isLetter ? 1 : 0, 0], [preg_match($pattern, 'é'), preg_match($shorter, 'é')], (string) setlocale(\LC_CTYPE, '0'));
         }
 
@@ -187,7 +192,7 @@ final class LocaleIndependentShorthandTest extends TestCase
             default => preg_match('/[^[:alpha:]]/', "\xE9"),
         };
         $isCompiled = !str_contains($pattern, '(?a') || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions);
-        if ($isCompiled) {
+        if ($isCompiled && self::runsAReleaseRead()) {
             $asked = [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)];
             $this->assertSame($isTaken, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
             $this->assertSame($isTaken ? $found : $asked[1], $asked[0]);
@@ -224,7 +229,9 @@ final class LocaleIndependentShorthandTest extends TestCase
         setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
         $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
         $asked = static fn (string $type): array => [preg_match('/(*NO_JIT)(*UTF)x(?:'.$class.')+'.$type.'/', 'xéé'), preg_match('/(*NO_JIT)(*UTF)x'.$class.'+'.$type.'/', 'xéé')];
-        $this->assertCount($isTold && $isLetter ? 2 : 1, array_unique($asked('\W+')), (string) setlocale(\LC_CTYPE, '0'));
+        if (self::runsAReleaseRead()) {
+            $this->assertCount($isTold && $isLetter ? 2 : 1, array_unique($asked('\W+')), (string) setlocale(\LC_CTYPE, '0'));
+        }
         $this->assertCount(1, array_unique($asked('\W')));
         $this->assertSame([1, 0], [preg_match($patterns[0], 'xé-'), preg_match($patterns[0], 'x-')]);
 
@@ -257,7 +264,7 @@ final class LocaleIndependentShorthandTest extends TestCase
         $optimized = Regex::create(['cache' => null, 'pcre_version' => '10.50'])->optimize($pattern)->optimized;
 
         setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
-        if (EngineProbe::compiles($pattern)) {
+        if (self::runsAReleaseRead() && EngineProbe::compiles($pattern)) {
             $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
             $this->assertSame([0, $isLetter ? 1 : 0, 1, 1], [preg_match($pattern, 'é'), preg_match($shorter, 'é'), preg_match($pattern, 'ia'), preg_match($shorter, 'ia')]);
         }
@@ -283,7 +290,9 @@ final class LocaleIndependentShorthandTest extends TestCase
         $isTold = 0 === preg_match('/[^[:alpha:]]/', "\xE9") && PcreTarget::runtime()->pcreAtLeast('10.43');
         foreach (['', '(*NO_JIT)'] as $verb) {
             [$written, $rewritten] = ['/'.$verb.substr($pattern, 1), '/'.$verb.substr($shorter, 1)];
-            $this->assertSame($isTold, preg_match($written, 'é') !== preg_match($rewritten, 'é'), $verb.setlocale(\LC_CTYPE, '0'));
+            if (self::runsAReleaseRead()) {
+                $this->assertSame($isTold, preg_match($written, 'é') !== preg_match($rewritten, 'é'), $verb.setlocale(\LC_CTYPE, '0'));
+            }
             $this->assertSame([1, 1, 0, 0], [preg_match($written, ' a_'), preg_match($rewritten, ' a_'), preg_match($written, ' '), preg_match($rewritten, ' ')]);
         }
 
@@ -368,6 +377,7 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a word character in a group of its own, under the properties of Unicode' => ['pattern' => '/(*UTF)(*UCP)^x(?:\w)+b$/', 'shorter' => '/(*UTF)(*UCP)^x\w+b$/', 'found' => 'xéb', 'missed' => 'x-b'];
         yield 'a POSIX class in a group of its own' => ['pattern' => '/(*UTF)^x(?:[[:alpha:]])+[[:^alpha:]]$/', 'shorter' => '/(*UTF)^x[[:alpha:]]+[[:^alpha:]]$/', 'found' => 'xbc-', 'missed' => 'x-'];
         yield 'spaces of a POSIX class, and what is none' => ['pattern' => '/(*UTF)^x(?:[[:space:]])?[[:^space:]]$/', 'shorter' => '/(*UTF)^x[[:space:]]?[[:^space:]]$/', 'found' => 'x b', 'missed' => 'x  b'];
+        yield 'letters before the end of a word' => ['pattern' => '/(*UTF)^x(?:é|è)+b[[:>:]]/', 'shorter' => '/(*UTF)^x[éè]+b[[:>:]]/', 'found' => 'xéèb', 'missed' => 'x-b'];
         yield 'a word character, where digits alone are kept to ASCII' => ['pattern' => '/(?aD)^\w+-(?:a|b)$/u', 'shorter' => '/(?aD)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
         yield 'a word character, where digits of the POSIX classes are' => ['pattern' => '/(?aT)^\w+-(?:a|b)$/u', 'shorter' => '/(?aT)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
         yield 'a POSIX class, where those are kept to ASCII' => ['pattern' => '/(?aP)^[[:alpha:]]+-(?:a|b)$/u', 'shorter' => '/(?aP)^[[:alpha:]]+-[ab]$/u', 'found' => 'x-b', 'missed' => 'x-c'];

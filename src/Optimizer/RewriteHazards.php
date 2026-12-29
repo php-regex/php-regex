@@ -40,18 +40,19 @@ final class RewriteHazards
 {
     /**
      * An option of "a" set inside the pattern that leaves "\w" or "\s" to the
-     * tables of the locale, "(?aW)" or "(?i-xa:". "(?aD)" and "(?aT)" leave
+     * tables of the locale, "(?aW)" or "(?xa:". One that takes it off,
+     * "(?i-a:", is held back too. "(?aD)" and "(?aT)" leave
      * them digits alone, which no locale moves, and PCRE2 reads the POSIX
      * classes "(?aP)" leaves them alike repeated or not.
      */
     private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a(?![DPT])/';
 
     /**
-     * A type the tables of the locale may decide, or the start or the end of
-     * a word, which holds one. PCRE2 compares a POSIX class with the repeat
+     * A type the tables of the locale may decide, or the start of a word, which
+     * asserts one. PCRE2 compares a POSIX class with the repeat
      * beside it by the very characters it then reads.
      */
-    private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[\[:[<>]:\]\]/';
+    private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[\[:<:\]\]/';
 
     /**
      * What every locale reads alike: a digit, a dot, a character of ASCII, a
@@ -171,7 +172,8 @@ final class RewriteHazards
      * where they call 0xA0 a space, nor "/(*UTF)x[éè]+\W+/" in "xéé" where they
      * call 0xE9 a letter.
      *
-     * Or whether the rewrite holds such a type and a lookahead: from 10.43
+     * Or whether the rewrite holds such a type and a lookahead that is not
+     * negative: from 10.43
      * PCRE2 looks for what a lookahead asserts by the tables of the locale,
      * unless a group stands around it or after it. "/(*UTF)(?:(?=\w))\S/" finds
      * nothing in "é" under fr_FR.ISO8859-1, where "/(*UTF)(?=\w)\S/" finds it.
@@ -195,12 +197,21 @@ final class RewriteHazards
         }
 
         return (!str_contains($regex->flags, 'u') && !\in_array('UCP', StartOptions::items($source), true))
-            || ($setsOption && 1 === LibraryPcre::match(self::SETS_AN_OPTION_OF_A, $source));
+            || ($setsOption && self::keepsWordsToAscii($regex));
     }
 
     /**
-     * Whether the pattern holds "\w", "\W", "\s", "\S" or the start or the
-     * end of a word, and a lookahead, or a repeat of one of them, of anything
+     * Whether the pattern may set an option of "a" that keeps "\w" or "\s" to
+     * ASCII.
+     */
+    public static function keepsWordsToAscii(RegexNode $regex): bool
+    {
+        return 1 === LibraryPcre::match(self::SETS_AN_OPTION_OF_A, $regex->source ?? '');
+    }
+
+    /**
+     * Whether the pattern holds "\w", "\W", "\s", "\S" or the start of a
+     * word, and a positive lookahead, or a repeat of one of them, of anything
      * else a locale may read otherwise, or of a letter with a case past ASCII.
      */
     private static function holdsWhatALocaleMoves(RegexNode $regex): bool

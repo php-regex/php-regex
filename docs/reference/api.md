@@ -691,8 +691,8 @@ atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
 `/a++(?=b)/`, while `/a+(?!b)/` stays greedy. For a PCRE2 before 10.41, `/(?=(x))x(?:a|b)+c/`, `/[bc]*(?:aa)*c\d+x/` and
 `/(?<=a)[0-9]+x/` stay as written: its JIT may misread what they become. A rewrite refused for what `simplify`
-takes out is made again without it. One refused whole still loses the `s`, the `m` or the `i` nothing in the pattern
-reads and the backslashes no one needs: they move no bracket and no repeat, and go without a proof. `/a+(?:b)?+a/m`
+takes out is made again without it. One refused whole still loses the `s` or the `m` nothing in the pattern reads and,
+under `simplify`, such an `i` and the backslashes no one needs: they move no bracket and no repeat, and go without a proof. `/a+(?:b)?+a/m`
 becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
 
 ---

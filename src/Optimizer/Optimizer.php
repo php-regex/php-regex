@@ -33,6 +33,7 @@ use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\PatternParser;
+use PHPRegex\Parser\Syntax\WordEdge;
 use PHPRegex\Parser\TraversalAction;
 
 /**
@@ -275,7 +276,7 @@ final class Optimizer
         // A body the library spells with the delimiter, a named group
         // "(?<n>" under ">", does not read back: the pattern stays whole.
         try {
-            $written = $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition), $options->simplify);
+            $written = $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition, WordEdge::sourceOf($ast)), $options->simplify);
         } catch (ParserException) {
             return new OptimizationResult($regex, $regex, []);
         }

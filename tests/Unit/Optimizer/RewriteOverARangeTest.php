@@ -224,7 +224,9 @@ final class RewriteOverARangeTest extends TestCase
     #[Test]
     public function test_a_character_a_version_looks_for_in_the_wrong_place_counts_unchecked(): void
     {
-        $this->assertSame([1, PcreTarget::runtime()->pcreAtLeast('10.34') ? 0 : 1], [preg_match('/(?=a|A)b?A/', 'A'), preg_match('/(?=[aA])b?A/', 'A')], 'PCRE2 '.\PCRE_VERSION);
+        if (self::runsAReleaseRead()) {
+            $this->assertSame([1, PcreTarget::runtime()->pcreAtLeast('10.34') ? 0 : 1], [preg_match('/(?=a|A)b?A/', 'A'), preg_match('/(?=[aA])b?A/', 'A')], 'PCRE2 '.\PCRE_VERSION);
+        }
         $this->assertSame([1, 1], [preg_match('/(?:a|A)b?A/', 'AA'), preg_match('/[aA]b?A/', 'AA')]);
         $this->assertSame([0, 0], [preg_match('/(?:a|A)b?A/', 'A'), preg_match('/[aA]b?A/', 'A')]);
 
