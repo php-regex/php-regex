@@ -413,6 +413,7 @@ final class PatternInfoAnalyzer
             case true === $hir instanceof AtomicHir:
                 $paths = self::emptyPaths($hir->body, $unicode);
                 break;
+                // PCRE2 tries every branch at every position: one proven is enough.
             case true === $hir instanceof AlternationHir:
                 $paths = array_reduce($hir->branches, static fn (int $paths, Hir $branch): int => $paths | self::emptyPaths($branch, $unicode), 0);
                 break;

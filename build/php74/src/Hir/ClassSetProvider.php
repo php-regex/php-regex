@@ -401,12 +401,16 @@ final class ClassSetProvider
 
                 $codePoint = $unicode ? self::codePointOf($atom) : null;
                 switch (true) {
+                    // A surrogate or a number past the last character is
+                    // the engine's to refuse, or to read as its text, as
+                    // the one PHP 7.4 bundles does.
                     case true === (null === $codePoint || !CharSet::universe(true)->contains($codePoint)):
                         $set = null;
                         break;
                     case true === ('i' === $modifiers):
                         $set = self::readAlone($codePoint, true, $modifiers, $startVerbs, $unicodeFlag, $tables);
                         break;
+                        // Read as written, a character is itself.
                     case true === ('' === $modifiers):
                         $set = CharSet::single($codePoint);
                         break;

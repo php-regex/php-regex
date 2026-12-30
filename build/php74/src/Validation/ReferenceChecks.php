@@ -355,6 +355,7 @@ final class ReferenceChecks
                 case true === (0 === strncmp($group, "'", strlen("'"))):
                     $exists = $this->numbering->hasNamedGroup((string) substr($group, 1, -1));
                     break;
+                    // A relative number back is refused as it is read.
                 default:
                     $exists = true;
                     break;

@@ -286,6 +286,7 @@ final class CompiledSize
             case true === $node instanceof LiteralNode:
                 $size = 2 * mb_strlen($node->value, 'UTF-8');
                 break;
+                // A reference by number may be an octal character, "\101".
             case true === $node instanceof BackrefNode:
                 $size = 2;
                 break;
@@ -295,12 +296,17 @@ final class CompiledSize
             case true === $node instanceof CharClassNode:
                 $size = $this->classFloor($node);
                 break;
+                // Under UCP, "\d", "\s" and "\w" are properties, but where an
+                // inline "a" may keep them to ASCII.
             case true === $node instanceof CharTypeNode:
                 $size = $this->unicodeFlag && !$this->asciiOptions && false !== strpos('dDsSwW', $node->value) ? 3 : 1;
                 break;
+                // "\p{Any}" is a match of any character, one unit, from 10.33.
             case true === $node instanceof UnicodePropNode:
                 $size = self::isAnyCharacterProperty($node) ? 1 : 3;
                 break;
+                // A DEFINE group is brackets and a condition never true, a script
+                // run brackets, inside an atomic group when atomic.
             case true === $node instanceof DefineNode:
                 $size = $this->floor($node->content) + self::BRACKETS + 1;
                 break;
@@ -311,6 +317,7 @@ final class CompiledSize
             case true === $node instanceof CharLiteralNode:
                 $size = 1;
                 break;
+                // A callout carries its number or its string; a verb its name.
             case true === $node instanceof CalloutNode:
                 $size = \is_string($node->identifier) && $node->isStringIdentifier ? 11 + \strlen($node->identifier) : 6;
                 break;
@@ -372,6 +379,7 @@ final class CompiledSize
             case true === $node instanceof CharTypeNode:
                 $size = 3;
                 break;
+                // "\P{Any}" is a class of none from 10.45.
             case true === $node instanceof UnicodePropNode:
                 $size = false !== strpos($node->prop, '^') ? 33 : 3;
                 break;
@@ -387,6 +395,7 @@ final class CompiledSize
             case true === $node instanceof CalloutNode:
                 $size = 9 + $node->getEndPosition() - $node->getStartPosition();
                 break;
+                // An empty script run reads as a verb: two groups at most.
             case true === $node instanceof PcreVerbNode:
                 $size = 4 + \strlen($node->verb) + (0 === strncmp($node->verb, 'ACCEPT', strlen('ACCEPT')) ? 750 : 0) + (0 === substr_compare($node->verb, ':', -strlen(':')) ? 2 * self::BRACKETS : 0);
                 break;
@@ -766,6 +775,7 @@ final class CompiledSize
     private function classCodePoint(NodeInterface $member): ?int
     {
         switch (true) {
+            // Without UTF mode, a character is a byte.
             case true === ($member instanceof LiteralNode && $this->utf && 1 === mb_strlen($member->value, 'UTF-8')):
                 return (int) mb_ord($member->value, 'UTF-8');
             case true === ($member instanceof LiteralNode && !$this->utf && 1 === \strlen($member->value)):
@@ -805,10 +815,15 @@ final class CompiledSize
     private function groupBrackets(GroupNode $node, int $body): int
     {
         switch (true) {
+            // A lookaround that holds nothing compiles to at most one unit:
+            // "(?!)" is a plain failure.
             case true === (self::isLookaround($node) && 0 === $body):
                 return 0;
+                // "(?i)" sets options for the rest of the group; "(?i:)" is a
+                // group, and so is "(?x: )", whose space "x" skips.
             case true === (GroupType::InlineFlags() === $node->type && $node->child instanceof LiteralNode && '' === $node->child->value && (null === $this->source || InlineFlags::setOptionsOnly($this->source, $node->startPosition))):
                 return 0;
+                // "[[:<:]]" is a "\b" and a lookaround, with no brackets of its own.
             case true === WordEdge::isGroup($node, $this->source):
                 return 0;
             case true === (GroupType::Capturing() === $node->type):

@@ -72,6 +72,8 @@ final class TokenValue
                 return (string) substr($matchedValue, self::OFFSET_BACKSLASH);
             case $type === TokenType::PosixClass():
                 return \is_string($matches['v_posix'] ?? null) ? $matches['v_posix'] : '';
+                // The escape as written, so token offsets stay byte-accurate and
+                // round-tripping remains stable.
             case $type === TokenType::Unicode():
                 return $matchedValue;
             case $type === TokenType::UnicodeProp():
