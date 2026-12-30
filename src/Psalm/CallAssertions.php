@@ -35,8 +35,6 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Spaceship;
-use PhpParser\Node\Expr\BooleanNot;
-use PhpParser\Node\Expr\Cast\Bool_;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Eval_;
@@ -112,12 +110,12 @@ final class CallAssertions
     private static ?\WeakMap $overwritten = null;
 
     /**
-     * The calls on the right of a && or a ||, each with the comparisons and
-     * the "@" of the left operand a preg_match() call stands in whose
-     * $matches the right operand writes, by the id of that $matches and the
-     * node; null until one is marked.
+     * The calls on the right of a && or a ||, each with the comparisons of
+     * the left operand a preg_match() call stands in whose $matches the
+     * right operand writes, by the id of that $matches and the comparison;
+     * null until one is marked.
      *
-     * @var \WeakMap<FuncCall, array<string, array{BinaryOp|ErrorSuppress, string}>>|null
+     * @var \WeakMap<FuncCall, array<string, array{BinaryOp, string}>>|null
      */
     private static ?\WeakMap $compared = null;
 
@@ -243,10 +241,9 @@ final class CallAssertions
      * and any variable where it calls extract(), evaluates or includes code
      * or assigns to a variable variable (read()).
      *
-     * A call compared or silenced on the left is Psalm's to read, where
-     * Psalm reads its $matches through the comparison or the "@"
-     * (quietOf()): the calls of the right operand then say nothing of that
-     * variable.
+     * A call compared on the left is Psalm's to read, where Psalm reads
+     * its $matches through the comparison (quiet()): the calls of the
+     * right operand then say nothing of that variable.
      *
      * Marked before Psalm analyses the operands: a call that is to say
      * nothing never asserts, and Psalm, which reads an operand as soon as
@@ -457,12 +454,11 @@ final class CallAssertions
      * Whether the call is to say nothing of the value the id names: the
      * call stands on the left of a && or a || whose right operand writes
      * that value again, or on the right of one whose left operand compares
-     * or silences a preg_match() call that writes it too, in a form Psalm
-     * itself reads the $matches of that call through, as 7.39 and later
-     * read it through a comparison with 1, and 7.58 and later through a
-     * "@". Psalm is asked which: through a comparison it reads nothing
-     * through, with 0 or strictly with false, the call on the right keeps
-     * its type.
+     * a preg_match() call that writes it too, in a form Psalm itself reads
+     * the $matches of that call through, as 7.39 and later read it
+     * through a comparison with 1. Psalm is asked which: through a
+     * comparison it reads nothing through, with 0 or strictly with false,
+     * the call on the right keeps its type.
      */
     private static function quietOf(StatementsSource $source, ?string $self, FuncCall $call, string $id): bool
     {
@@ -519,9 +515,8 @@ final class CallAssertions
     /**
      * What one operand holds, each of its nodes read once: its preg_*
      * calls, the ids of what it writes, as Psalm names them, and the
-     * comparisons a preg_match() call of it is an operand of and the "@"
-     * that silence one Psalm reads as a condition (silences()), each with
-     * the id of that call's $matches, by that id and the node.
+     * comparisons a preg_match() call of it is an operand of, each with the
+     * id of that call's $matches, by that id and the comparison.
      *
      * A function written in the operand has its own variables, and is not
      * read: its calls are no calls of the condition, and what it writes is
@@ -530,14 +525,13 @@ final class CallAssertions
      * include and an assignment to a variable variable may write any
      * variable (ANY).
      *
-     * @return array{calls: list<FuncCall>, written: array<string, true>, compared: array<string, array{BinaryOp|ErrorSuppress, string}>, walked: int}
+     * @return array{calls: list<FuncCall>, written: array<string, true>, compared: array<string, array{BinaryOp, string}>, walked: int}
      */
     private static function read(Expr $operand, StatementsSource $source, ?string $self): array
     {
         $calls = [];
         $written = [];
         $compared = [];
-        $silences = self::silences($operand);
         $targets = [];
         $walked = 0;
         $pending = [$operand];
@@ -571,9 +565,9 @@ final class CallAssertions
                 } elseif ('extract' === Ascii::lower($node->name->getLast())) {
                     $written[self::ANY] = true;
                 }
-            } elseif (($node instanceof ErrorSuppress && isset($silences[spl_object_id($node)])) || ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true))) {
-                // Psalm reads what a call asserts through a comparison as if the call returned a boolean, and through a "@".
-                foreach ($node instanceof BinaryOp ? [$node->left, $node->right] : [$node] as $side) {
+            } elseif ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true)) {
+                // Psalm reads what a call asserts through a comparison as if the call returned a boolean.
+                foreach ([$node->left, $node->right] as $side) {
                     $call = self::withoutSilence($side);
                     $matches = $call instanceof FuncCall ? self::matches($call, $source, $self) : null;
                     if (null !== $matches) {
@@ -618,33 +612,6 @@ final class CallAssertions
         }
 
         return ['calls' => $calls, 'written' => $written, 'compared' => $compared, 'walked' => $walked];
-    }
-
-    /**
-     * The outermost "@" of each silenced expression Psalm reads as a
-     * condition of its own where the operand is one: the operand, what a !
-     * negates, a (bool) casts or an assignment assigns, and the operands of
-     * a && or a ||. A comparison is read as one, whatever it silences.
-     *
-     * @return array<int, true> by the id of the node
-     */
-    private static function silences(Expr $operand): array
-    {
-        $silences = [];
-        $pending = [$operand];
-        while ([] !== $pending) {
-            $node = array_pop($pending);
-            if ($node instanceof ErrorSuppress) {
-                $silences[spl_object_id($node)] = true;
-                $pending[] = self::withoutSilence($node);
-            } elseif ($node instanceof BooleanNot || $node instanceof Bool_ || $node instanceof Assign) {
-                $pending[] = $node->expr;
-            } elseif ($node instanceof BooleanAnd || $node instanceof BooleanOr || $node instanceof LogicalAnd || $node instanceof LogicalOr) {
-                array_push($pending, $node->left, $node->right);
-            }
-        }
-
-        return $silences;
     }
 
     /**

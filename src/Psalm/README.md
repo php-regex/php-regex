@@ -392,8 +392,8 @@ which is optional already, which they write as 7.22 does.
 Two calls may write the same variable in one condition. A `&&` or a `||`
 that is returned, assigned or passed as an argument is read the same way.
 
-* Neither call is compared, and the left one is not silenced. Where one
-  path alone leaves the condition, `$m` is what that path left: past
+* Neither call is compared. Where one path alone leaves the condition,
+  `$m` is what that path left: past
   `if (preg_match(…) || preg_match(…)) { return; }`, both calls failed, and
   `$m` is `array<never, never>`. Past the `&&` below, either call may have
   been the last to write `$m`, which is `array<array-key, string>` on every
@@ -417,8 +417,7 @@ that is returned, assigned or passed as an argument is read the same way.
   `array<array-key, string>`, where Psalm 7.38 and earlier give the right
   call's shape, `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
   comparison, as `preg_match(…) > 0`, the right call keeps its shape on
-  every release. A left call that Psalm reads through its `@`,
-  `@preg_match(…) && preg_match(…)`, counts as one compared with 1.
+  every release.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
@@ -434,10 +433,7 @@ that is returned, assigned or passed as an argument is read the same way.
   Psalm 7.39 types `$m` from the right call alone, although the left one
   may have emptied it: that type is Psalm's, and can be wrong there with
   or without the plugin. Psalm 7.38 and earlier give
-  `array<array-key, string>`. A call that Psalm reads through its `@` counts
-  as a compared one here too: past
-  `if (@preg_match(…) && !@preg_match(…)) { return; }`, the type can be
-  wrong from 7.58 on. Give each call its own variable.
+  `array<array-key, string>`.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && 1 !== preg_match('/(a)(b)?/', $t, $m)) {
@@ -450,6 +446,12 @@ that is returned, assigned or passed as an argument is read the same way.
   ```
   $m: list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}
   ```
+
+* A call is silenced and not compared. From 7.58 on, Psalm reads it through
+  its `@`: past `if (@preg_match(…) && !preg_match(…)) { return; }`, the type
+  of `$m` says that a call matched, where the first one may have left `[]`.
+  It is wrong there with or without the plugin: give each call its own
+  variable.
 
 The plugin reads a call only when it can tell what the pattern is:
 

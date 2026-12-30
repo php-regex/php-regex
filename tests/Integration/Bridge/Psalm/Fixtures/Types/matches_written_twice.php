@@ -796,6 +796,17 @@ function written_twice_with_the_left_call_silenced_and_compared_with_one(string 
 
 // Where the left call returns 0, the right one never runs and $m is []: Psalm
 // 7.58 and later type it from the groups all the same (PsalmPluginTypesTest).
+function written_twice_with_the_left_call_silenced(string $s, string $t): void
+{
+    if (@preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
+        return;
+    }
+
+    /**
+     * @psalm-trace $m
+     */
+}
+
 function written_twice_with_both_calls_silenced(string $s, string $t): void
 {
     if (@preg_match('/(x)/', $s, $m) && !@preg_match('/(a)(b)?/', $t, $m)) {
@@ -805,51 +816,6 @@ function written_twice_with_both_calls_silenced(string $s, string $t): void
     /**
      * @psalm-trace $m
      */
-}
-
-function written_twice_with_the_left_call_silenced(string $s, string $t): void
-{
-    if (@preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
-        return;
-    }
-
-    /**
-     * @psalm-check-type-exact $m = array<array-key, string>
-     * @psalm-trace $m
-     */
-}
-
-function written_twice_with_the_left_call_silenced_and_cast(string $s, string $t): void
-{
-    if ((bool) @preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
-        return;
-    }
-
-    /**
-     * @psalm-check-type-exact $m = array<array-key, string>
-     * @psalm-trace $m
-     */
-}
-
-function written_twice_with_the_left_call_silenced_and_match_all(string $s, string $t): void
-{
-    if (@preg_match('/(x)/', $s, $m) && !(bool) preg_match_all('/(a)(b)?/', $t, $m)) {
-        return;
-    }
-
-    /**
-     * @psalm-check-type-exact $m = array<array-key, list<''|'a'|'ab'|'b'>|string>
-     * @psalm-trace $m
-     */
-}
-
-function written_twice_after_a_silenced_left_call(string $s, string $t): void
-{
-    if (@preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
-        /**
-         * @psalm-trace $m
-         */
-    }
 }
 
 function written_twice_after_a_silenced_left_call_greater_than_zero(string $s, string $t): void
@@ -940,27 +906,23 @@ function written_twice_after_a_silenced_left_call_given_to_a_function(string $s,
     }
 }
 
-function written_twice_with_the_left_call_silenced_and_assigned(string $s, string $t): void
+function written_twice_after_a_silenced_left_call(string $s, string $t): void
 {
-    if (($found = @preg_match('/(x)/', $s, $m)) && !preg_match('/(a)(b)?/', $t, $m)) {
-        return;
+    if (@preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
+        /**
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-trace $m
+         */
     }
-
-    /**
-     * @psalm-check-type-exact $m = array<array-key, string>
-     * @psalm-trace $m
-     */
 }
 
-function written_twice_with_the_left_call_silenced_and_negated(string $s, string $t): void
+// One pattern, then another: whichever matched, $m[1] is set, and Psalm 7.58
+// and later know it (PsalmPluginTypesTest).
+function written_twice_in_an_or_after_a_silenced_left_call(string $s, string $t): void
 {
-    // On 'x', the left call matches, the right one never runs: $m is ['x', 'x'].
-    if (!@preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
-        return;
+    if (@preg_match('/(x)/', $s, $m) || preg_match('/(a)(b)?/', $t, $m)) {
+        /**
+         * @psalm-trace $m
+         */
     }
-
-    /**
-     * @psalm-check-type-exact $m = array<array-key, string>
-     * @psalm-trace $m
-     */
 }
