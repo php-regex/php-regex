@@ -161,5 +161,5 @@ CHANGELOG
    invoke plugin PHPRegex\Psalm\Plugin": the list of the providers Psalm
    asks for the parameters of a call, which the plugin puts itself first in,
    is no longer shared but each provider's own.
- * Comparing `preg_match(...)`, the function and not a call, no longer stops
-   the run.
+ * On Psalm 7.39 and later, the plugin no longer stops the run where
+   `preg_match(...)`, the function and not a call, is compared.

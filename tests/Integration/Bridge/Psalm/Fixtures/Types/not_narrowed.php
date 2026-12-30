@@ -357,14 +357,3 @@ function silenced_call_that_reads_an_array_element(array $row): void
          */
     }
 }
-
-// preg_match(...) calls nothing: it is the function, and has no argument.
-function first_class_callable_compared(\Closure $matcher): bool
-{
-    return $matcher === preg_match(...);
-}
-
-function silenced_first_class_callable_compared(\Closure $matcher): bool
-{
-    return $matcher === @preg_match(...);
-}

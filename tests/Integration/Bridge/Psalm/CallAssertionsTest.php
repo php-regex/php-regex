@@ -267,6 +267,35 @@ final class CallAssertionsTest extends TestCase
         $this->assertSame(['App\First' => [$nodes, 0], 'App\Second' => [$nodes, 0]], $read);
     }
 
+    /**
+     * preg_match(...) is the function, not a call: it has no argument, and
+     * the plugin sets nothing on it where it is compared.
+     */
+    #[Test]
+    #[DataProvider('provideFirstClassCallables')]
+    public function test_call_assertions_drop_nothing_of_a_first_class_callable(string $callable): void
+    {
+        $analyzer = self::analyzer();
+        $comparison = self::condition('$matcher === '.$callable);
+        $call = (new NodeFinder())->findFirstInstanceOf($comparison, FuncCall::class);
+        $this->assertInstanceOf(FuncCall::class, $call);
+
+        CallAssertions::dropAssertions($comparison, $analyzer, null);
+
+        $this->assertNull($analyzer->node_data->getIfTrueAssertions($call));
+        $this->assertNull($analyzer->node_data->getIfFalseAssertions($call));
+    }
+
+    /**
+     * @return iterable<string, array{callable: string}>
+     */
+    public static function provideFirstClassCallables(): iterable
+    {
+        yield 'preg_match(...)' => ['callable' => 'preg_match(...)'];
+        yield 'preg_match(...), silenced' => ['callable' => '@preg_match(...)'];
+        yield 'preg_match_all(...)' => ['callable' => 'preg_match_all(...)'];
+    }
+
     private static function condition(string $code): BinaryOp
     {
         $statements = (new ParserFactory())->createForHostVersion()->parse('<?php '.$code.';') ?? [];
