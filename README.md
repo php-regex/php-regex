@@ -342,6 +342,16 @@ composer phpcs
 composer phpstan
 ```
 
+## Contributors
+
+Thank you to everyone who has made PHPRegex better:
+
+<a href="https://github.com/php-regex/php-regex/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=php-regex/php-regex" alt="Contributors to PHPRegex">
+</a>
+
+A corrected sentence in the documentation counts as much as a new feature.
+
 ## Sponsors
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=github)](https://github.com/sponsors/yoeunes)

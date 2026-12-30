@@ -414,6 +414,8 @@ repositories never receive the 1.x ones.
 ## 🎉 Recognition
 
 Contributors will be:
+- Shown in the [Contributors](https://github.com/php-regex/php-regex#contributors) section of the README,
+  when the email of their commits is linked to their GitHub account
 - Mentioned in release notes
 
 **Thank you for contributing to PHPRegex and helping make regex parsing better for everyone!** 🚀✨
