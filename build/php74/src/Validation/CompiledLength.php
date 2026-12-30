@@ -652,12 +652,16 @@ final class CompiledLength
                     return [self::branchesOf($node->child), [CompiledSize::BRACKETS, CompiledSize::BRACKETS], $caseless, null];
                 case $node->type === GroupType::InlineFlags():
                     return [self::branchesOf($node->child), [CompiledSize::BRACKETS, CompiledSize::BRACKETS], self::caselessAfter((string) $node->flags, $caseless), null];
+                    // "(?=)" compiles to a group, and so does "(?!)" counted.
                 case $node->type === GroupType::LookaheadPositive():
                 case $node->type === GroupType::LookaheadNegative():
                     return [self::branchesOf($node->child), [CompiledSize::BRACKETS, CompiledSize::BRACKETS], $caseless, null];
+                    // Each branch of a lookbehind of some length starts with
+                    // the length to move back, in one number or two.
                 case $node->type === GroupType::LookbehindPositive():
                 case $node->type === GroupType::LookbehindNegative():
                     return [$branches = self::branchesOf($node->child), $this->lookbehindFrame($node, $branches), $caseless, null];
+                    // A substring scan lists the captures it reads after its bracket.
                 case $node->type === GroupType::ScanSubstring():
                     return [self::branchesOf($node->child), $this->scanSubstringFrame($node), $caseless, null];
                 default:
@@ -765,6 +769,7 @@ final class CompiledLength
         if (0 === $min) {
             return self::cap((function () use ($max, $copy, $conditional, $wrap) {
                 switch (true) {
+                    // Kept, behind a marker that skips it.
                     case 0 === $max:
                         return $copy + 1;
                     case null === $max:
@@ -820,8 +825,11 @@ final class CompiledLength
                 return $this->extendedClassLength($node, $caseless)[0];
             case true === $node instanceof BackrefNode:
                 return $this->referenceLength($node, $caseless);
+                // A call that returns groups lists them, a number each.
             case true === $node instanceof SubroutineNode:
                 return 3 + 3 * \count($node->returnedGroups);
+                // A string callout holds the string as written, delimiters and
+                // a doubled delimiter included, after its opcode and four links.
             case true === $node instanceof CalloutNode:
                 return \is_string($node->identifier) && $node->isStringIdentifier ? 9 + $node->getEndPosition() - $node->getStartPosition() - 4 : 6;
             case true === $node instanceof PcreVerbNode:
@@ -841,6 +849,7 @@ final class CompiledLength
         switch (true) {
             case true === $node instanceof QuantifierNode:
                 return null;
+                // A reference to a name that stands for several groups, caseless.
             case true === $node instanceof BackrefNode:
                 return 6;
             case true === ($node instanceof GroupNode && $this->isBlank($node->child)):
@@ -1572,12 +1581,13 @@ final class CompiledLength
                 break;
         }
         $numbers = array_unique($numbers);
-        $matchSubject1605 = \count($numbers);
+        $matchSubject1614 = \count($numbers);
 
         switch (true) {
-            case 0 === $matchSubject1605:
+            case 0 === $matchSubject1614:
                 return null;
-            case 1 === $matchSubject1605:
+                // a condition on no group is refused before any measure
+            case 1 === $matchSubject1614:
                 return 3;
             default:
                 return 5;

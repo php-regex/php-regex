@@ -151,6 +151,8 @@ final class ConditionalFolding
                 return $this->flowReference($node, $state);
             case true === ($node instanceof ScriptRunNode && null !== $node->content):
                 return $this->flow($node->content, $state);
+                // what reads a character or nothing sets no group, and (DEFINE)
+                // runs nothing by itself
             default:
                 return $state;
         }

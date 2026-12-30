@@ -80,6 +80,8 @@ final class ClassRanges
                             break;
                     }
                     break;
+                    // Without UTF mode a multibyte end leaves its last byte, a
+                    // character a "-" may start a range from.
                 case $token->type === TokenType::Literal():
                 case $token->type === TokenType::LiteralEscaped():
                     $state = 'range' === $state && 1 === self::multibyteLength($text, $token) ? 'none' : 'character';

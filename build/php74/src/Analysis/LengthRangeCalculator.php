@@ -258,6 +258,7 @@ final class LengthRangeCalculator extends AbstractNodeVisitor
     public function visitCharType(CharTypeNode $node): array
     {
         switch (true) {
+            // "\R" matches "\r\n" as well, "\X" a whole grapheme cluster.
             case 'R' === $node->value:
                 return [1, 2];
             case 'X' === $node->value:
