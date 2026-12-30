@@ -419,7 +419,7 @@ final class PsalmPluginTypesTest extends TestCase
         ];
         yield 'matches_written_twice.php written_twice_in_an_or_after_a_silenced_left_call()' => [
             'file' => 'Types/matches_written_twice.php',
-            'line' => 926,
+            'line' => 928,
             'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? "list{0: non-empty-string, 1: non-empty-string, 2?: 'b'}" : 'array<array-key, string>',
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],

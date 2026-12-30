@@ -863,6 +863,7 @@ function written_twice_with_the_right_call_alone_silenced(string $s, string $t):
 // On ('q', 'q'), the left call returns 0 and the loop ends with $m = [].
 function written_twice_by_a_loop_with_both_silenced(string $s, string $t): void
 {
+    $m = [];
     while (@preg_match('/(x)/', $s, $m) && !@preg_match('/(a)(b)?/', $t, $m)) {
         $t = 'a';
     }
@@ -876,6 +877,7 @@ function written_twice_by_a_loop_with_both_silenced(string $s, string $t): void
 // On ('q', 'q'), the left call returns 0 and the loop ends with $m = [].
 function written_twice_by_a_loop_with_the_right_one_silenced(string $s, string $t): void
 {
+    $m = [];
     while (1 === preg_match('/(x)/', $s, $m) && !@preg_match('/(a)(b)?/', $t, $m)) {
         $t = 'a';
     }
