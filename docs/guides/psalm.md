@@ -207,7 +207,8 @@ does not change what an unchecked read of `$matches` costs.
 No branch is read from these, and `$matches` keeps Psalm's own type in them:
 a call compared with anything (`1 === preg_match(…)`,
 `preg_match(…) !== false`, `false === preg_match(…)`, `preg_match(…) > 0`),
-`@preg_match(…)`, `$ok = preg_match(…); if ($ok)`, and a `$matches` that is
+`@preg_match(…)`, which Psalm 7.58 and later read themselves (below),
+`$ok = preg_match(…); if ($ok)`, and a `$matches` that is
 not a variable, as `$this->matches`. Psalm reads a plugin's condition only
 from a call that is the condition itself or its negation: this is a limit of
 Psalm. It also reads it through a comparison with `true` or `false`, as if
@@ -316,8 +317,11 @@ a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
 places the plugin does not reach: past `while (1 === preg_match(…))` from
 7.39 to 7.47, where its list stands although the call that ended the loop
 left `[]`, past a condition of two compared calls (below), and from 7.58 on
-where a silenced call matched: `if (@preg_match(…))`, its negation,
-`if ($found = @preg_match(…))` and `@preg_match(…) == true`.
+in a condition that tests a silenced call, as `if (@preg_match(…))`, which
+Psalm reads through its `@`. Such a call beside another one that writes the
+same variable makes that type wrong: past
+`if (@preg_match(…, $m) && !preg_match(…, $m)) { return; }`, `$m` is typed as
+matched where the first call left `[]`. Give each call its own variable.
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the

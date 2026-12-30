@@ -375,8 +375,11 @@ a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
 places the plugin does not reach: past `while (1 === preg_match(…))` from
 7.39 to 7.47, where its list stands although the call that ended the loop
 left `[]`, past a condition of two compared calls (below), and from 7.58 on
-where a silenced call matched: `if (@preg_match(…))`, its negation,
-`if ($found = @preg_match(…))` and `@preg_match(…) == true`.
+in a condition that tests a silenced call, as `if (@preg_match(…))`, which
+Psalm reads through its `@`. Such a call beside another one that writes the
+same variable makes that type wrong: past
+`if (@preg_match(…, $m) && !preg_match(…, $m)) { return; }`, `$m` is typed as
+matched where the first call left `[]`. Give each call its own variable.
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the

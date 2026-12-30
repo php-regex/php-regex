@@ -793,3 +793,27 @@ function written_twice_with_the_left_call_silenced_and_compared_with_one(string 
      * @psalm-trace $m
      */
 }
+
+// Where the left call returns 0, the right one never runs and $m is []: Psalm
+// 7.58 and later type it from the groups all the same (PsalmPluginTypesTest).
+function written_twice_with_the_left_call_silenced(string $s, string $t): void
+{
+    if (@preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
+        return;
+    }
+
+    /**
+     * @psalm-trace $m
+     */
+}
+
+function written_twice_with_both_calls_silenced(string $s, string $t): void
+{
+    if (@preg_match('/(x)/', $s, $m) && !@preg_match('/(a)(b)?/', $t, $m)) {
+        return;
+    }
+
+    /**
+     * @psalm-trace $m
+     */
+}

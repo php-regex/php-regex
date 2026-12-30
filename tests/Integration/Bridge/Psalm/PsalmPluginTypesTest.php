@@ -399,6 +399,24 @@ final class PsalmPluginTypesTest extends TestCase
                 ['pattern' => '/^(\d+)$/D', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
             ],
         ];
+        yield 'matches_written_twice.php written_twice_with_the_left_call_silenced()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 807,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}" : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'q', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_with_both_calls_silenced()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 818,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'q', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+            ],
+        ];
         yield 'matches_written_twice.php written_twice_after_a_left_call_compared_with_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 85,

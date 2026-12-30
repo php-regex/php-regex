@@ -355,8 +355,9 @@ final class CallAssertions
      * for the call, which Psalm reads through a loose comparison with a
      * boolean. The stub asserts nothing on the call. Psalm's reading of the
      * comparison and of a preg_match() call there is left, but the groups:
-     * "1 === preg_match(…)" keeps $matches as the stub types it. A silenced
-     * call is read the same way, as Psalm 7.58 and later read it.
+     * "1 === preg_match(…)" keeps $matches as the stub types it. The
+     * assertions of a silenced call go too: Psalm 7.58 and later read them
+     * through its "@".
      */
     public static function dropAssertions(BinaryOp $comparison, StatementsSource $source, ?string $self): void
     {
