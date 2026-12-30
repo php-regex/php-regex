@@ -939,3 +939,28 @@ function written_twice_after_a_silenced_left_call_given_to_a_function(string $s,
          */
     }
 }
+
+function written_twice_with_the_left_call_silenced_and_assigned(string $s, string $t): void
+{
+    if (($found = @preg_match('/(x)/', $s, $m)) && !preg_match('/(a)(b)?/', $t, $m)) {
+        return;
+    }
+
+    /**
+     * @psalm-check-type-exact $m = array<array-key, string>
+     * @psalm-trace $m
+     */
+}
+
+function written_twice_with_the_left_call_silenced_and_negated(string $s, string $t): void
+{
+    // On 'x', the left call matches, the right one never runs: $m is ['x', 'x'].
+    if (!@preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
+        return;
+    }
+
+    /**
+     * @psalm-check-type-exact $m = array<array-key, string>
+     * @psalm-trace $m
+     */
+}

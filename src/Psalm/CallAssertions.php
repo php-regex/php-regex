@@ -389,6 +389,18 @@ final class CallAssertions
     }
 
     /**
+     * The expression whose value a silenced one is, whatever its "@".
+     */
+    public static function withoutSilence(Expr $expr): Expr
+    {
+        while ($expr instanceof ErrorSuppress) {
+            $expr = $expr->expr;
+        }
+
+        return $expr;
+    }
+
+    /**
      * @param list<Possibilities> $possibilities
      */
     private static function remember(FuncCall $call, array $possibilities): void
@@ -559,7 +571,7 @@ final class CallAssertions
                 } elseif ('extract' === Ascii::lower($node->name->getLast())) {
                     $written[self::ANY] = true;
                 }
-            } elseif (isset($silences[spl_object_id($node)]) || ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true))) {
+            } elseif (($node instanceof ErrorSuppress && isset($silences[spl_object_id($node)])) || ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true))) {
                 // Psalm reads what a call asserts through a comparison as if the call returned a boolean, and through a "@".
                 foreach ($node instanceof BinaryOp ? [$node->left, $node->right] : [$node] as $side) {
                     $call = self::withoutSilence($side);
@@ -633,18 +645,6 @@ final class CallAssertions
         }
 
         return $silences;
-    }
-
-    /**
-     * The expression whose value a silenced one is, whatever its "@".
-     */
-    public static function withoutSilence(Expr $expr): Expr
-    {
-        while ($expr instanceof ErrorSuppress) {
-            $expr = $expr->expr;
-        }
-
-        return $expr;
     }
 
     /**
