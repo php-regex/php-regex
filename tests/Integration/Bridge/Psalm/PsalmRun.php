@@ -303,7 +303,8 @@ final class PsalmRun
      * list. It reads so the call that is the condition or its negation, and
      * the call compared with 1 or loosely with a boolean. The plugin leaves
      * that reading out wherever it writes the condition of a call, so that
-     * $matches is the plugin's or the stub's on every release.
+     * $matches is the plugin's or the stub's on every release, but for a
+     * silenced call (readsTheGroupsOfASilencedCall()).
      */
     public static function readsTheGroupsOfAPatternItself(): bool
     {
@@ -311,8 +312,9 @@ final class PsalmRun
     }
 
     /**
-     * Whether that reading goes through the "@" of a silenced call, as 7.58
-     * and later do: earlier releases leave such a call the type of the stub.
+     * Whether that reading goes through the "@" of a silenced call that is
+     * the condition, as 7.58 and later do: earlier releases leave such a
+     * call the type of the stub.
      */
     public static function readsTheGroupsOfASilencedCall(): bool
     {
