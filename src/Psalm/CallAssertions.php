@@ -36,6 +36,7 @@ use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Spaceship;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
@@ -354,19 +355,26 @@ final class CallAssertions
      * for the call, which Psalm reads through a loose comparison with a
      * boolean. The stub asserts nothing on the call. Psalm's reading of the
      * comparison and of a preg_match() call there is left, but the groups:
-     * "1 === preg_match(…)" keeps $matches as the stub types it.
+     * "1 === preg_match(…)" keeps $matches as the stub types it. What
+     * the plugin asserts of a silenced call goes too: Psalm 7.58 and later
+     * read it through the "@".
      */
     public static function dropAssertions(BinaryOp $comparison, StatementsSource $source, ?string $self): void
     {
         $calls = [];
-        foreach ([$comparison->left, $comparison->right] as $operand) {
-            $function = $operand instanceof FuncCall && $operand->name instanceof Name ? CallArguments::globalFunction($operand->name, $source) : null;
+        foreach ([$comparison->left, $comparison->right] as $side) {
+            $operand = self::withoutSilence($side);
+            $function = $operand instanceof FuncCall && $operand->name instanceof Name && !$operand->isFirstClassCallable() ? CallArguments::globalFunction($operand->name, $source) : null;
             if ($operand instanceof FuncCall && \in_array($function, ['preg_match', 'preg_match_all'], true)) {
                 PsalmInternals::assert($source, $operand, [], []);
                 PsalmInternals::cacheAssertions($source, $operand, null);
                 LoopConditions::leftToPsalm($operand);
                 if ('preg_match' === $function) {
                     ConditionAssertions::leaveGroupsOut($source, $self, $operand, $operand);
+                    if ($side !== $operand) {
+                        ConditionAssertions::leaveGroupsOut($source, $self, $side, $operand);
+                    }
+
                     $calls[] = $operand;
                 }
             }
@@ -375,6 +383,18 @@ final class CallAssertions
         if ([] !== $calls) {
             ConditionAssertions::leaveGroupsOut($source, $self, $comparison, ...$calls);
         }
+    }
+
+    /**
+     * The expression whose value a silenced one is, whatever its "@".
+     */
+    public static function withoutSilence(Expr $expr): Expr
+    {
+        while ($expr instanceof ErrorSuppress) {
+            $expr = $expr->expr;
+        }
+
+        return $expr;
     }
 
     /**
@@ -548,7 +568,8 @@ final class CallAssertions
             } elseif ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true)) {
                 // Psalm reads what a call asserts through a comparison as if the call returned a boolean.
                 foreach ([$node->left, $node->right] as $side) {
-                    $matches = $side instanceof FuncCall ? self::matches($side, $source, $self) : null;
+                    $call = self::withoutSilence($side);
+                    $matches = $call instanceof FuncCall ? self::matches($call, $source, $self) : null;
                     if (null !== $matches) {
                         $compared[spl_object_id($node).$matches[1]] = [$node, $matches[1]];
                     }

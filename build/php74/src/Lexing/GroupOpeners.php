@@ -118,6 +118,7 @@ final class GroupOpeners
                 $why = $syntax->readsScriptRuns ? null
                     : \sprintf('Unknown verb "(*%s:": PCRE2 10.33 added script runs.', $name);
                 break;
+                // Before PCRE2 10.33 no verb has a lowercase name.
             default:
                 $why = $syntax->readsAlphabeticAssertions ? null : \sprintf('Invalid or unsupported PCRE verb: "%s".', $name);
                 break;

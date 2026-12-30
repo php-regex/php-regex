@@ -140,16 +140,18 @@ function replace_callback_around_another_call(string $x, string $s): void
 {
     preg_replace_callback('/(a)' . strtolower($x) . '/', static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
+         * Psalm's own type, which the release decides.
+         *
          * @psalm-trace $m
          */
         return '';
     }, $s);
 
-    preg_replace_callback('/(a)' . preg_quote(trim($x), '/') . '/', static function (array $n): string {
+    preg_replace_callback('/(a)' . preg_quote(trim($x), '/') . '/', static function (array $m): string {
         /**
-         * @psalm-check-type-exact $n = array<array-key, string>
-         * @psalm-trace $n
+         * Psalm's own type, which the release decides.
+         *
+         * @psalm-trace $m
          */
         return '';
     }, $s);
@@ -162,7 +164,8 @@ function replace_callback_pattern_not_constant(string $pattern, string $s): void
 {
     preg_replace_callback($pattern, static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
+         * Psalm's own type, which the release decides.
+         *
          * @psalm-trace $m
          */
         return $m[0];
@@ -173,7 +176,8 @@ function replace_callback_array_of_patterns(string $s): void
 {
     preg_replace_callback(['/(a)/', '/(b)/'], static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
+         * Psalm's own type, which the release decides.
+         *
          * @psalm-trace $m
          */
         return $m[0];

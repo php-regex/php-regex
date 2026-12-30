@@ -283,6 +283,7 @@ final class HirTranslator
             case true === $node instanceof CommentNode:
             case true === $node instanceof LimitMatchNode:
                 return new EmptyHir($node->getStartPosition(), $node->getEndPosition());
+                // An option the pattern opens with is applied to the sets already.
             case true === $node instanceof PcreVerbNode:
                 return $node->getEndPosition() <= \strlen($this->startVerbs)
                     ? new EmptyHir($node->getStartPosition(), $node->getEndPosition())
@@ -290,6 +291,8 @@ final class HirTranslator
             case true === $node instanceof CalloutNode:
             case true === $node instanceof VersionConditionNode:
                 return $this->opaque($node, Properties::zeroWidth());
+                // The engine reads a conditional left to right: an option set in
+                // its yes branch holds in its no branch.
             case true === $node instanceof ConditionalNode:
                 return new ConditionalHir(
                     $node->condition,
@@ -302,6 +305,7 @@ final class HirTranslator
                 );
             case true === $node instanceof ScriptRunNode:
                 return $this->scriptRun($node, $flags);
+                // A backreference, a subroutine call, a range outside a class.
             default:
                 return $this->opaque($node, Properties::unknown(self::capturesIn($node)));
         }
@@ -460,16 +464,22 @@ final class HirTranslator
         $end = $node->getEndPosition();
 
         switch (true) {
+            // "\R" is "\r\n" or one vertical space, atomically: which spaces,
+            // under /u or "(*BSR_ANYCRLF)", the engine says.
             case 'R' === $node->value:
                 return new AtomicHir(new AlternationHir([new LiteralHir([0x0D, 0x0A], $start, $end), $this->classOf('\\R', $node, $flags)], $start, $end), $start, $end);
+                // A grapheme cluster: any character, then any number of marks.
             case 'X' === $node->value:
                 return $this->opaque($node, new Properties(1, null, false, CharSet::universe($this->unicode), CharSet::universe($this->unicode), null, [], [], 0, false, false));
+                // One code unit: a whole character only without /u.
             case 'C' === $node->value:
                 return $this->unicode
                     ? $this->opaque($node, new Properties(1, null, false, null, null, null, [], [], 0, false, false))
                     : new ClassHir(CharSet::universe(false), $start, $end);
+                // Whatever s says, "\N" reads no newline.
             case 'N' === $node->value:
                 return $this->notAtCrLf($this->classOf('\\N', $node, $flags));
+                // The look of "[[:<:]]" or "[[:>:]]", which "(?aW)" leaves out.
             default:
                 return $this->classOf('\\'.$node->value, $node, WordEdge::isLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags);
         }
@@ -686,12 +696,12 @@ final class HirTranslator
         if ([] !== $codePoints) {
             $flat[] = new LiteralHir($codePoints, $literalStart, $literalEnd);
         }
-        $matchSubject696 = \count($flat);
+        $matchSubject706 = \count($flat);
 
         switch (true) {
-            case 0 === $matchSubject696:
+            case 0 === $matchSubject706:
                 return new EmptyHir($start, $end);
-            case 1 === $matchSubject696:
+            case 1 === $matchSubject706:
                 return $flat[0];
             default:
                 return new ConcatHir($flat, $start, $end);

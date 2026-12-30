@@ -25,6 +25,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use PHPRegex\Psalm\CallAssertions;
+use PHPRegex\Psalm\PsalmInternals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -265,6 +266,37 @@ final class CallAssertionsTest extends TestCase
 
         $nodes = \count((new NodeFinder())->find($condition, static fn (Node $node): bool => true));
         $this->assertSame(['App\First' => [$nodes, 0], 'App\Second' => [$nodes, 0]], $read);
+    }
+
+    /**
+     * preg_match(...) is the function, not a call: it has no argument, and
+     * the plugin drops nothing of it where it is compared.
+     */
+    #[Test]
+    #[DataProvider('provideFirstClassCallables')]
+    public function test_call_assertions_drop_nothing_of_a_first_class_callable(string $callable): void
+    {
+        $analyzer = self::analyzer();
+        $comparison = self::condition('$matcher === '.$callable);
+        $call = (new NodeFinder())->findFirstInstanceOf($comparison, FuncCall::class);
+        $this->assertInstanceOf(FuncCall::class, $call);
+
+        $cached = [['$m' => [[new Truthy()]]]];
+        PsalmInternals::cacheAssertions($analyzer, $call, $cached);
+
+        CallAssertions::dropAssertions($comparison, $analyzer, null);
+
+        $this->assertSame($cached, PsalmInternals::cachedAssertions($analyzer, $call));
+    }
+
+    /**
+     * @return iterable<string, array{callable: string}>
+     */
+    public static function provideFirstClassCallables(): iterable
+    {
+        yield 'preg_match(...)' => ['callable' => 'preg_match(...)'];
+        yield 'preg_match(...), silenced' => ['callable' => '@preg_match(...)'];
+        yield 'preg_match_all(...)' => ['callable' => 'preg_match_all(...)'];
     }
 
     private static function condition(string $code): BinaryOp

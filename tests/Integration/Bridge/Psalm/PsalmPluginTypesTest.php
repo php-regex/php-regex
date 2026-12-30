@@ -200,7 +200,8 @@ final class PsalmPluginTypesTest extends TestCase
      * speaks of the value cast, which no argument holds; and where the
      * plugin types nothing, a call compared with 1 or loosely with a
      * boolean, the type of the stub up to 7.38 and from 7.39 on the groups
-     * of the pattern as Psalm reads them itself. Of two compared calls
+     * of the pattern as Psalm reads them itself, a silenced call from 7.58
+     * on. Of two compared calls
      * writing the same $m, such a Psalm keeps the right one's groups past
      * the condition, where the left one may have left []: the plugin types
      * neither. Beside one compared call it reads itself, the plugin's call
@@ -314,6 +315,57 @@ final class PsalmPluginTypesTest extends TestCase
     }
 
     /**
+     * A callback of preg_replace_callback() the plugin does not type has
+     * Psalm's own type. It runs on a match alone, so that its array always
+     * holds the whole match, which Psalm says from 7.59.1 on of a call
+     * without flags.
+     *
+     * @param string|list<string> $pattern  what the function passes, for one call of it
+     * @param list<list<string>>  $received what the engine passes to the callback
+     * @param int                 $traces   the callbacks of the function
+     */
+    #[Test]
+    #[DataProvider('provideCallbacksLeftToPsalm')]
+    public function test_plugin_types_a_callback_left_to_psalm_as_the_installed_release_does(string $function, string|array $pattern, array $received, int $traces): void
+    {
+        $calls = [];
+        preg_replace_callback($pattern, static function (array $matches) use (&$calls): string {
+            $calls[] = $matches;
+
+            return '';
+        }, 'ab');
+        $this->assertSame($received, $calls);
+
+        $file = 'Types/returns.php';
+        $lines = file(PsalmRun::FIXTURES.'/'.$file) ?: [];
+        $from = array_key_first(array_filter($lines, static fn (string $line): bool => str_starts_with($line, 'function '.$function.'(')));
+        $this->assertNotNull($from, \sprintf('%s declares no %s().', $file, $function));
+        $to = array_key_first(array_filter($lines, static fn (string $line, int $index): bool => $index > $from && '}' === rtrim($line), \ARRAY_FILTER_USE_BOTH));
+        $this->assertNotNull($to, \sprintf('%s() does not end.', $function));
+
+        $issues = array_values(array_filter(
+            PsalmRun::inFile(self::issues(), $file),
+            static fn (IssueData $issue): bool => $issue->line_from > $from && $issue->line_from <= $to,
+        ));
+
+        $type = PsalmRun::givesTheCallbackTheWholeMatch() ? 'array{0: string, ...<array-key, string>}' : 'array<array-key, string>';
+        $this->assertSame(
+            array_fill(0, $traces, PsalmRun::canonicalTrace('$m: '.$type)),
+            array_map(static fn (IssueData $issue): string => PsalmRun::canonicalTrace($issue->message), $issues),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{function: string, pattern: string|list<string>, received: list<list<string>>, traces: int}>
+     */
+    public static function provideCallbacksLeftToPsalm(): iterable
+    {
+        yield 'a pattern built with a call' => ['function' => 'replace_callback_around_another_call', 'pattern' => '/(a)'.strtolower('B').'/', 'received' => [['ab', 'a']], 'traces' => 2];
+        yield 'a pattern that is not constant' => ['function' => 'replace_callback_pattern_not_constant', 'pattern' => '/a|b/', 'received' => [['a'], ['b']], 'traces' => 1];
+        yield 'an array of patterns' => ['function' => 'replace_callback_array_of_patterns', 'pattern' => ['/(a)/', '/(b)/'], 'received' => [['a', 'a'], ['b', 'b']], 'traces' => 1];
+    }
+
+    /**
      * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all'|'preg_replace_callback', pattern: string, subject: string, flags?: 0|2|256|512, offset?: int, returns: int, matches: array<array-key, string|list<string|int>|null>}>}>
      */
     public static function provideTypeChecks(): iterable
@@ -355,6 +407,15 @@ final class PsalmPluginTypesTest extends TestCase
                 ['pattern' => '/(a+)/', 'subject' => 'zzz', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
             ],
         ];
+        yield 'not_narrowed.php silenced_call()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 118,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+            ],
+        ];
         yield 'not_narrowed.php flags_not_constant()' => [
             'file' => 'Types/not_narrowed.php',
             'line' => 176,
@@ -387,6 +448,33 @@ final class PsalmPluginTypesTest extends TestCase
             'runs' => [
                 ['pattern' => '/^(\d+)$/D', 'subject' => (string) 12, 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['12', '12']],
                 ['pattern' => '/^(\d+)$/D', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_with_the_left_call_silenced()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 807,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}" : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'q', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_with_both_calls_silenced()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 818,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'q', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_in_an_or_after_a_silenced_left_call()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 928,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? "list{0: non-empty-string, 1: non-empty-string, 2?: 'b'}" : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
             ],
         ];
         yield 'matches_written_twice.php written_twice_after_a_left_call_compared_with_one()' => [

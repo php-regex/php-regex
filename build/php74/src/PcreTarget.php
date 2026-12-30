@@ -97,10 +97,11 @@ final class PcreTarget implements \JsonSerializable
         ?string $locale = null
     ) {
         $this->phpVersionId = $phpVersionId;
-        if (null === self::releaseParts($pcreVersion)) {
+        $result = self::releaseParts($pcreVersion);
+        if (null === $result) {
             throw new InvalidRegexOptionException(\sprintf('"pcre_version" must be a PCRE2 release like "10.44", not "%s".', $pcreVersion), 'pcre_version');
         }
-        [$major, $minor] = self::releaseParts($pcreVersion);
+        [$major, $minor] = $result;
         if ((int) $major < 10) {
             throw new InvalidRegexOptionException(\sprintf('"pcre_version" %s names no PCRE2 release: the first is 10.00.', trim($pcreVersion)), 'pcre_version');
         }

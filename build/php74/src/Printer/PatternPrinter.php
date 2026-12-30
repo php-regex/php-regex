@@ -1223,6 +1223,7 @@ final class PatternPrinter extends AbstractNodeVisitor
                 return '(?&'.$node->reference.$returned.')';
             case 'P>' === $node->syntax:
                 return '(?P>'.$node->reference.$returned.')';
+                // Under ">" the call is quoted, as it was written.
             case 'g' === $node->syntax:
                 return $this->symbolHoldsTheDelimiter('>') ? "\\g'".$node->reference."'" : '\g<'.$node->reference.'>';
             default:
@@ -1534,24 +1535,25 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1546 = \ord($char);
+                $matchSubject1547 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1546:
+                    case 8 === $matchSubject1547:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1546:
+                        // Backspace: \b only valid inside char class
+                    case 9 === $matchSubject1547:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1546:
+                    case 10 === $matchSubject1547:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1546:
+                    case 13 === $matchSubject1547:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1546:
+                    case 12 === $matchSubject1547:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1546:
+                    case 27 === $matchSubject1547:
                         $escape = '\\e';
                         break;
                     default:

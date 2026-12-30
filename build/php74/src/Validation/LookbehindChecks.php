@@ -497,6 +497,8 @@ final class LookbehindChecks
                 return $this->anyContainsGraphemeCluster($node->children);
             case true === $node instanceof AlternationNode:
                 return $this->anyContainsGraphemeCluster($node->alternatives);
+                // A lookaround adds no length to the lookbehind around it, and a
+                // nested lookbehind is checked on its own.
             case true === $node instanceof GroupNode:
                 return !\in_array($node->type, [GroupType::LookaheadPositive(), GroupType::LookaheadNegative(), GroupType::LookbehindPositive(), GroupType::LookbehindNegative()], true) && $this->containsGraphemeCluster($node->child);
             case true === $node instanceof QuantifierNode:

@@ -162,11 +162,12 @@ The pattern and the flags must be constant: a literal, a constant, a variable
 holding one literal, or a pattern built with `preg_quote()`. Psalm reads the
 parameters before the arguments, so the plugin reads only arguments that
 write nothing (a call to anything but `preg_quote()`, an assignment, are left
-to Psalm's `callable(string[]): string`). An array of patterns, and
-`preg_replace_callback_array()`, keep Psalm's type. From Psalm 7.7 on, Psalm
-types the callback from the flags itself: the plugin is asked first, and a
-call it leaves to Psalm gets Psalm's type, `string|null` under
-`PREG_UNMATCHED_AS_NULL` for instance.
+to Psalm). An array of patterns, and `preg_replace_callback_array()`, keep
+Psalm's type. From Psalm 7.7 on, Psalm types the callback from the flags
+itself: the plugin is asked first, and a call it leaves to Psalm gets Psalm's
+type, `string|null` under `PREG_UNMATCHED_AS_NULL` for instance. From 7.59.1
+on, the callback of an array of patterns, called without flags, takes
+`array{0: string, ...<array-key, string>}`.
 
 ### `preg_split()`
 
@@ -207,7 +208,8 @@ does not change what an unchecked read of `$matches` costs.
 No branch is read from these, and `$matches` keeps Psalm's own type in them:
 a call compared with anything (`1 === preg_match(…)`,
 `preg_match(…) !== false`, `false === preg_match(…)`, `preg_match(…) > 0`),
-`@preg_match(…)`, `$ok = preg_match(…); if ($ok)`, and a `$matches` that is
+`@preg_match(…)`, which Psalm 7.58 and later may read themselves (below),
+`$ok = preg_match(…); if ($ok)`, and a `$matches` that is
 not a variable, as `$this->matches`. Psalm reads a plugin's condition only
 from a call that is the condition itself or its negation: this is a limit of
 Psalm. It also reads it through a comparison with `true` or `false`, as if
@@ -312,10 +314,14 @@ wherever it writes the condition of a call. Where the plugin types
 `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
 nothing, as after `1 === preg_match(…)` or `preg_match(…) == true`, and for
 a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
-`array<array-key, string>`. Psalm still types it from the groups in two
-places the plugin does not reach: past `while (1 === preg_match(…))` from
-7.39 to 7.47, where its list stands although the call that ended the loop
-left `[]`, and past a condition of two compared calls (below).
+`array<array-key, string>`. Psalm still types it from the groups where
+the plugin does not reach, as past `while (1 === preg_match(…))` from 7.39
+to 7.47, where its list stands although the call that ended the loop left
+`[]`, for `1 === preg_match(…)` in the body of a `switch`, and past a
+condition of two compared calls (below). Psalm 7.58 and later also read a
+silenced call through its `@`,
+as in `if (@preg_match(…))`, unless the call reads an array element or a
+property, `@preg_match(…, $row['name'], $m)`.
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
@@ -384,6 +390,12 @@ that is returned, assigned or passed as an argument is read the same way.
   ```
   $m: list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}
   ```
+
+- A call is silenced and not compared. From 7.58 on, Psalm reads it through
+  its `@`: past `if (@preg_match(…) && !preg_match(…)) { return; }`, the type
+  of `$m` says that a call matched, where the first one may have left `[]`.
+  It is wrong there with or without the plugin: give each call its own
+  variable.
 
 ### The subject of `preg_match()`
 
