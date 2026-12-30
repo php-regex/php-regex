@@ -311,6 +311,15 @@ final class PsalmRun
     }
 
     /**
+     * Whether that reading goes through the "@" of a silenced call, as 7.58
+     * and later do: earlier releases leave such a call the type of the stub.
+     */
+    public static function readsTheGroupsOfASilencedCall(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.58');
+    }
+
+    /**
      * [] beside a shape, as the installed Psalm combines them: one shape
      * every key of which is optional up to 7.29; from 7.30 on, the two
      * apart, but a list a key of which is optional already, which takes []

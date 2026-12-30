@@ -200,7 +200,8 @@ final class PsalmPluginTypesTest extends TestCase
      * speaks of the value cast, which no argument holds; and where the
      * plugin types nothing, a call compared with 1 or loosely with a
      * boolean, the type of the stub up to 7.38 and from 7.39 on the groups
-     * of the pattern as Psalm reads them itself. Of two compared calls
+     * of the pattern as Psalm reads them itself, a silenced call from 7.58
+     * on. Of two compared calls
      * writing the same $m, such a Psalm keeps the right one's groups past
      * the condition, where the left one may have left []: the plugin types
      * neither. Beside one compared call it reads itself, the plugin's call
@@ -353,6 +354,15 @@ final class PsalmPluginTypesTest extends TestCase
             'runs' => [
                 ['pattern' => '/(a+)/', 'subject' => 'baab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['aa', 'aa']],
                 ['pattern' => '/(a+)/', 'subject' => 'zzz', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'not_narrowed.php silenced_call()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 118,
+            'expected' => PsalmRun::readsTheGroupsOfASilencedCall() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
             ],
         ];
         yield 'not_narrowed.php flags_not_constant()' => [

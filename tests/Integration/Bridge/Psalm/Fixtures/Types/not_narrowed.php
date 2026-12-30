@@ -15,7 +15,7 @@ namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Types;
 
 // What the plugin leaves to Psalm's preg_match() stub. Psalm reads a custom
 // assertion of a call where the call is the condition itself or negated; a
-// silenced call or a result kept in a variable is not narrowed. A call
+// silenced call or a result kept in a variable is not narrowed by it. A call
 // compared with anything is not narrowed either: preg_match() returns 0, not
 // false, when nothing matches, so "!== false" holds on a call that left [].
 // A pattern or flags whose value is not one constant, and unpacked
@@ -111,9 +111,9 @@ function identical_to_true_else_branch(string $s): void
 
 function silenced_call(string $s): void
 {
+    // Psalm types a silenced call as its release does (PsalmPluginTypesTest).
     if (@preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
          * @psalm-trace $m
          */
     }

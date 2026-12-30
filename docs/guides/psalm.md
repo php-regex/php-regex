@@ -312,10 +312,11 @@ wherever it writes the condition of a call. Where the plugin types
 `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
 nothing, as after `1 === preg_match(…)` or `preg_match(…) == true`, and for
 a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
-`array<array-key, string>`. Psalm still types it from the groups in two
+`array<array-key, string>`. Psalm still types it from the groups in three
 places the plugin does not reach: past `while (1 === preg_match(…))` from
 7.39 to 7.47, where its list stands although the call that ended the loop
-left `[]`, and past a condition of two compared calls (below).
+left `[]`, past a condition of two compared calls (below), and in
+`if (@preg_match(…))` from 7.58 on.
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
