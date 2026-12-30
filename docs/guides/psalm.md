@@ -166,7 +166,7 @@ to Psalm). An array of patterns, and `preg_replace_callback_array()`, keep
 Psalm's type. From Psalm 7.7 on, Psalm types the callback from the flags
 itself: the plugin is asked first, and a call it leaves to Psalm gets Psalm's
 type, `string|null` under `PREG_UNMATCHED_AS_NULL` for instance. From 7.59.1
-on, that type holds the whole match: for an array of patterns without flags,
+on, the callback of an array of patterns, called without flags, takes
 `array{0: string, ...<array-key, string>}`.
 
 ### `preg_split()`
@@ -317,8 +317,9 @@ a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
 `array<array-key, string>`. Psalm still types it from the groups where
 the plugin does not reach, as past `while (1 === preg_match(…))` from 7.39
 to 7.47, where its list stands although the call that ended the loop left
-`[]`, in the body of a `switch`, and past a condition of two compared calls
-(below). Psalm 7.58 and later also read a silenced call through its `@`,
+`[]`, for `1 === preg_match(…)` in the body of a `switch`, and past a
+condition of two compared calls (below). Psalm 7.58 and later also read a
+silenced call through its `@`,
 as in `if (@preg_match(…))`, unless the call reads an array element or a
 property, `@preg_match(…, $row['name'], $m)`.
 

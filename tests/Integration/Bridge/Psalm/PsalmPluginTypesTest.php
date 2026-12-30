@@ -317,7 +317,8 @@ final class PsalmPluginTypesTest extends TestCase
     /**
      * A callback of preg_replace_callback() the plugin does not type has
      * Psalm's own type. It runs on a match alone, so that its array always
-     * holds the whole match, which Psalm says from 7.59.1 on.
+     * holds the whole match, which Psalm says from 7.59.1 on of a call
+     * without flags.
      *
      * @param string|list<string> $pattern  what the function passes, for one call of it
      * @param list<list<string>>  $received what the engine passes to the callback

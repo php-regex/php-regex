@@ -374,8 +374,9 @@ a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
 `array<array-key, string>`. Psalm still types it from the groups where
 the plugin does not reach, as past `while (1 === preg_match(…))` from 7.39
 to 7.47, where its list stands although the call that ended the loop left
-`[]`, in the body of a `switch`, and past a condition of two compared calls
-(below). Psalm 7.58 and later also read a silenced call through its `@`,
+`[]`, for `1 === preg_match(…)` in the body of a `switch`, and past a
+condition of two compared calls (below). Psalm 7.58 and later also read a
+silenced call through its `@`,
 as in `if (@preg_match(…))`, unless the call reads an array element or a
 property, `@preg_match(…, $row['name'], $m)`.
 

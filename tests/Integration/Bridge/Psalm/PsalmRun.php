@@ -302,9 +302,7 @@ final class PsalmRun
      * group that cannot be empty, a key by name making it a shape that is no
      * list. It reads so the call that is the condition or its negation, and
      * the call compared with 1 or loosely with a boolean. The plugin leaves
-     * that reading out wherever it writes the condition of a call, so that
-     * $matches is the plugin's or the stub's on every release, but for a
-     * silenced call (readsTheGroupsOfASilencedCall()).
+     * that reading out wherever it writes the condition of a call.
      */
     public static function readsTheGroupsOfAPatternItself(): bool
     {
@@ -322,9 +320,10 @@ final class PsalmRun
     }
 
     /**
-     * Whether Psalm's own type of the callback of preg_replace_callback()
-     * says that its array holds the whole match, as 7.59.1 and later do:
-     * earlier releases give it an array of strings that may be empty.
+     * Whether Psalm's own type of the callback of preg_replace_callback(),
+     * called without flags, says that its array holds the whole match, as
+     * 7.59.1 and later do: earlier releases give it an array of strings that
+     * may be empty.
      */
     public static function givesTheCallbackTheWholeMatch(): bool
     {
