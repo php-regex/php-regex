@@ -364,7 +364,7 @@ final class CallAssertions
         $calls = [];
         foreach ([$comparison->left, $comparison->right] as $side) {
             $operand = self::withoutSilence($side);
-            $function = $operand instanceof FuncCall && $operand->name instanceof Name ? CallArguments::globalFunction($operand->name, $source) : null;
+            $function = $operand instanceof FuncCall && $operand->name instanceof Name && !$operand->isFirstClassCallable() ? CallArguments::globalFunction($operand->name, $source) : null;
             if ($operand instanceof FuncCall && \in_array($function, ['preg_match', 'preg_match_all'], true)) {
                 PsalmInternals::assert($source, $operand, [], []);
                 PsalmInternals::cacheAssertions($source, $operand, null);
