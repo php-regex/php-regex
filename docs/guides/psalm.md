@@ -316,12 +316,9 @@ a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
 `array<array-key, string>`. Psalm still types it from the groups in three
 places the plugin does not reach: past `while (1 === preg_match(…))` from
 7.39 to 7.47, where its list stands although the call that ended the loop
-left `[]`, past a condition of two compared calls (below), and from 7.58 on
-in a condition that tests a silenced call, as `if (@preg_match(…))`, which
-Psalm reads through its `@`. Such a call beside another one that writes the
-same variable makes that type wrong: past
-`if (@preg_match(…, $m) && !preg_match(…, $m)) { return; }`, `$m` is typed as
-matched where the first call left `[]`. Give each call its own variable.
+left `[]`, past a condition of two compared or silenced calls (below), and
+from 7.58 on in a condition that tests a silenced call, as
+`if (@preg_match(…))`, which Psalm reads through its `@`.
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
@@ -336,7 +333,7 @@ which is optional already, which they write as 7.22 does.
 Two calls may write the same variable in one condition. A `&&` or a `||`
 that is returned, assigned or passed as an argument is read the same way.
 
-- Neither call is compared. Where one path alone leaves the condition,
+- Neither call is compared or silenced. Where one path alone leaves the condition,
   `$m` is what that path left: past
   `if (preg_match(…) || preg_match(…)) { return; }`, both calls failed, and
   `$m` is `array<never, never>`. Past the `&&` below, either call may have
@@ -361,7 +358,8 @@ that is returned, assigned or passed as an argument is read the same way.
   `array<array-key, string>`, where Psalm 7.38 and earlier give the right
   call's shape, `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
   comparison, as `preg_match(…) > 0`, the right call keeps its shape on
-  every release.
+  every release. A silenced left call, `@preg_match(…)`, is read the same
+  way from 7.58 on.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
@@ -377,7 +375,8 @@ that is returned, assigned or passed as an argument is read the same way.
   Psalm 7.39 types `$m` from the right call alone, although the left one
   may have emptied it: that type is Psalm's, and can be wrong there with
   or without the plugin. Psalm 7.38 and earlier give
-  `array<array-key, string>`.
+  `array<array-key, string>`. From 7.58 on, the same holds where the right
+  call is silenced, `!@preg_match(…)`: give each call its own variable.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && 1 !== preg_match('/(a)(b)?/', $t, $m)) {
