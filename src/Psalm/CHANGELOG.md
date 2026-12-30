@@ -95,11 +95,12 @@ CHANGELOG
    itself.
  * Psalm 7.58 and later read a silenced call through its `@`, and type
    `$matches` from the groups in `if (@preg_match(…))`, unless the call reads
-   an array element or a property. In an `if`, the plugin now types a
-   comparison of a silenced call as the same comparison without the `@`.
-   On such a Psalm, `if (false !== @preg_match(…))`, true of a call that
-   left `[]`, gave the shape, and `if (false !== @preg_match_all(…))` gave
-   lists that are never empty: both were wrong.
+   an array element or a property. On such a Psalm, a condition that
+   compares one silenced call is now typed as without the `@`, in an `if`, a
+   loop, a ternary or an arm of `match (true)`. Before,
+   `if (false !== @preg_match(…))`, true of a call that left `[]`, gave the
+   shape, and `if (false !== @preg_match_all(…))` gave lists that are never
+   empty: both were wrong.
    `if (1 === @preg_match(…))` gave the groups, which was right, and now
    gives the stub's type.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
