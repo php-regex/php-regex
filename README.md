@@ -350,8 +350,7 @@ Thank you to everyone who has made PHPRegex better:
     <img src="https://contrib.rocks/image?repo=php-regex/php-regex" alt="Contributors to PHPRegex">
 </a>
 
-A corrected sentence in the documentation counts as much as a new feature. Your first merged pull
-request puts you here, when the email of its commits is linked to your GitHub account.
+A corrected sentence in the documentation counts as much as a new feature.
 
 ## Sponsors
 
