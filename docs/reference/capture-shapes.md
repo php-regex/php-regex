@@ -73,7 +73,7 @@ from 1: in `/(a)(?<x>b)/n`, `$groups[1]` is `x`.
 | `minLength`, `maxLength` | bounds of what the group holds, in the characters PCRE reads: code points in UTF mode, bytes otherwise; `maxLength` is `null` when unbounded |
 | `values` | every string the group can hold, when they are a small finite set read from literals, or `null` |
 | `nonFalsy` | `true` when every value satisfies `(bool) $v`: it is neither `''` nor `'0'` ([Facts](#facts)) |
-| `digitsOnly` | `true` when every value satisfies `ctype_digit($v)`: a non-empty run of ASCII `0` to `9` ([Facts](#facts)) |
+| `digitsOnly` | `true` when every value that is not empty satisfies `ctype_digit($v)`: a run of ASCII `0` to `9`. The value may be `''` where `minLength` is 0 ([Facts](#facts)) |
 | `decimalInt` | `true` when every value satisfies `(string) (int) $v === $v`: `'0'`, or digits without a leading zero after an optional `-` ([Facts](#facts)) |
 | `lowercase` | `true` when every value satisfies `strtolower($v) === $v`: it holds no ASCII letter `A` to `Z` ([Facts](#facts)) |
 | `uppercase` | `true` when every value satisfies `strtoupper($v) === $v`: it holds no ASCII letter `a` to `z` ([Facts](#facts)) |
@@ -116,7 +116,7 @@ the last three is the one PHPStan reads its accessory type with:
 | fact | `true` when every value satisfies |
 |---|---|
 | `nonFalsy` | `(bool) $v` |
-| `digitsOnly` | `ctype_digit($v)` |
+| `digitsOnly` | `'' === $v \|\| ctype_digit($v)` |
 | `decimalInt` | `(string) (int) $v === $v`, PHPStan's `decimal-int-string` |
 | `lowercase` | `strtolower($v) === $v`, PHPStan's `lowercase-string` |
 | `uppercase` | `strtoupper($v) === $v`, PHPStan's `uppercase-string` |
@@ -126,8 +126,9 @@ for some value</q>. Every fact is `false` for a `Never` group, which holds no va
 
 `nonFalsy` holds when the group reads at least two characters, or at least one and never
 `'0'` alone. PHP treats only `''` and `'0'` as falsy, so `'00'` is truthy. `digitsOnly`
-holds when the group reads at least one character and each character it reads is an ASCII
-digit.
+holds when each character the group reads is an ASCII digit. It does not say that the group
+reads one: it is `true` for `(\d*)`, which may hold `''`. Where `minLength` is 1 or more,
+every value satisfies `ctype_digit($v)`.
 
 ```php
 $shape = (new CaptureShapeAnalyzer())->analyze(
