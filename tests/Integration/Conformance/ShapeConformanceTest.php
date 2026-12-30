@@ -109,7 +109,7 @@ final class ShapeConformanceTest extends TestCase
                     }
 
                     if ($group->digitsOnly) {
-                        $this->assertTrue(\ctype_digit($written), $label.': the engine wrote a non-digit or empty value against digitsOnly');
+                        $this->assertTrue('' === $written || \ctype_digit($written), $label.': the engine wrote a non-digit against digitsOnly');
                     }
 
                     if ($group->nonFalsy) {

@@ -220,6 +220,7 @@ final class ClassParser
                 case true === $node instanceof PosixClassNode:
                     $position = $node->getStartPosition() + 1;
                     break;
+                    // A type or a property.
                 default:
                     $position = $node->getStartPosition() + 2;
                     break;

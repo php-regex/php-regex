@@ -158,8 +158,11 @@ final class ParseState
     public function atom(Token $token, TokenType $type, int $startPosition): NodeInterface
     {
         switch (true) {
+            // Between "\Q" and "\E" a backslash is text: "\Q\x\E" is "\x".
             case $type === TokenType::Literal():
                 return new LiteralNode($token->value, $startPosition, $token->end());
+                // "\x" with no digit is NUL where PCRE takes it (up to 10.44),
+                // and the letter for PHP 7.3 and 7.4 where PCRE2 refuses it.
             case $type === TokenType::LiteralEscaped():
                 return '\\x' === (string) substr($this->pattern, $token->position, 2) && 2 === $token->end() - $token->position
                     && '{' !== ($this->pattern[$token->end()] ?? '')

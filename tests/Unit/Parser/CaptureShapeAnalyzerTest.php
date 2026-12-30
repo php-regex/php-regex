@@ -813,8 +813,8 @@ final class CaptureShapeAnalyzerTest extends TestCase
     }
 
     /**
-     * digitsOnly: every value the group holds when it is set satisfies
-     * ctype_digit($value), so a non-empty run of ASCII 0-9. false means "not
+     * digitsOnly: every value the group holds when it is set is '' or
+     * satisfies ctype_digit($value), so a run of ASCII 0-9. false means "not
      * proven".
      */
     #[Test]
@@ -822,6 +822,27 @@ final class CaptureShapeAnalyzerTest extends TestCase
     public function test_digits_only_is_proven_from_the_pattern(string $pattern, int $group, bool $expected): void
     {
         $this->assertSame($expected, $this->group($pattern, $group)->digitsOnly);
+    }
+
+    /**
+     * digitsOnly says nothing of the empty string, which ctype_digit()
+     * refuses: minLength tells whether the group may hold it.
+     */
+    #[Test]
+    public function test_digits_only_leaves_the_empty_string_to_the_minimum_length(): void
+    {
+        $this->assertSame(1, preg_match('/(\d*)/', 'a', $matches));
+        $this->assertSame('', $matches[1]);
+        $this->assertFalse(ctype_digit($matches[1]));
+        $this->assertSame(0, preg_match('/(\d+)/', 'a'));
+
+        $mayBeEmpty = $this->group('/(\d*)/', 1);
+        $this->assertTrue($mayBeEmpty->digitsOnly);
+        $this->assertSame(0, $mayBeEmpty->minLength);
+
+        $neverEmpty = $this->group('/(\d+)/', 1);
+        $this->assertTrue($neverEmpty->digitsOnly);
+        $this->assertSame(1, $neverEmpty->minLength);
     }
 
     /**

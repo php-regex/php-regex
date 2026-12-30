@@ -221,7 +221,7 @@ final class CaptureFacts
     /**
      * What the node reads, as a capture holds it once set: its length range,
      * its values, whether every value is truthy (nonFalsy), whether every
-     * value is a non-empty run of ASCII digits (digitsOnly), whether every
+     * value is a run of ASCII digits or '' (digitsOnly), whether every
      * value is a decimal integer as (string) (int) $v === $v reads it
      * (decimalInt), and whether no value holds an ASCII letter A-Z
      * (lowercase) or a-z (uppercase).

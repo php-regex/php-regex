@@ -219,6 +219,7 @@ final class CaptureShape
                 case true === !$key->marks:
                     $entry = self::entry($types, $key->alwaysSet, $offsets);
                     break;
+                    // A group named MARK shares its key with the mark verbs, whose names PHP writes as plain strings over it.
                 case true === $offsets:
                     $entry = self::entry($types, $key->alwaysSet, true).'|'.implode('|', $this->markTypes());
                     break;
