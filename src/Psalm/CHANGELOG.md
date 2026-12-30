@@ -97,8 +97,9 @@ CHANGELOG
    `$matches` from the groups in `if (@preg_match(…))`. After
    `false !== @preg_match(…)`, true of a call that left `[]`, the plugin gave
    such a Psalm the shape: `$matches` keeps the stub's type there, as without
-   the `@`. A silenced call on the left of a `&&` or a `||` whose right call
-   writes the same variable is read as one compared with 1.
+   the `@`. A silenced call that is not compared, on the left of a `&&` or a
+   `||` whose right call writes the same variable, is read as one compared
+   with 1.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
    another value than the one the variable holds, and typed it as a shape,
    or as `array<never, never>`, that PHP does not leave: where the right

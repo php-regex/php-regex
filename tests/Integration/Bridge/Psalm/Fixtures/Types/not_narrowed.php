@@ -321,3 +321,25 @@ function silenced_call_greater_than_zero(string $s): void
          */
     }
 }
+
+function silenced_call_loosely_equal_to_true(string $s): void
+{
+    if (@preg_match('/(a)(b)?/', $s, $m) == true) {
+        /**
+         * @psalm-check-type-exact $m = array<array-key, string>
+         * @psalm-trace $m
+         */
+    }
+}
+
+function silenced_call_loosely_equal_to_false_with_an_early_exit(string $s): void
+{
+    if (@@preg_match('/(a)(b)?/', $s, $m) == false) {
+        return;
+    }
+
+    /**
+     * @psalm-check-type-exact $m = array<array-key, string>
+     * @psalm-trace $m
+     */
+}

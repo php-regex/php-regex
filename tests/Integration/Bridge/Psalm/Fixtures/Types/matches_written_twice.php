@@ -851,3 +851,33 @@ function written_twice_after_a_silenced_left_call(string $s, string $t): void
          */
     }
 }
+
+function written_twice_after_a_silenced_left_call_greater_than_zero(string $s, string $t): void
+{
+    if (@preg_match('/(x)/', $s, $m) > 0 && preg_match('/(a)(b)?/', $t, $m)) {
+        /**
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-trace $m
+         */
+    }
+}
+
+function written_twice_after_a_silenced_left_call_not_identical_to_false(string $s, string $t): void
+{
+    if (false !== @preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
+        /**
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-trace $m
+         */
+    }
+}
+
+function written_twice_after_a_silenced_left_call_identical_to_zero(string $s, string $t): void
+{
+    if (0 === @preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
+        /**
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-trace $m
+         */
+    }
+}

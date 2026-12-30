@@ -416,8 +416,9 @@ that is returned, assigned or passed as an argument is read the same way.
   `array<array-key, string>`, where Psalm 7.38 and earlier give the right
   call's shape, `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
   comparison, as `preg_match(…) > 0`, the right call keeps its shape on
-  every release. A silenced left call, `@preg_match(…)`, is read the same
-  way from 7.58 on.
+  every release. From 7.58 on, a left call that is silenced and not
+  compared, `@preg_match(…) && preg_match(…)`, is read as one compared
+  with 1.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
