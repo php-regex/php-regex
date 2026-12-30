@@ -322,6 +322,16 @@ final class PsalmRun
     }
 
     /**
+     * Whether Psalm's own type of the callback of preg_replace_callback()
+     * says that its array holds the whole match, as 7.59.1 and later do:
+     * earlier releases give it an array of strings that may be empty.
+     */
+    public static function givesTheCallbackTheWholeMatch(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.59.1');
+    }
+
+    /**
      * [] beside a shape, as the installed Psalm combines them: one shape
      * every key of which is optional up to 7.29; from 7.30 on, the two
      * apart, but a list a key of which is optional already, which takes []

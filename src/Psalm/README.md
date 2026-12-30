@@ -501,8 +501,8 @@ The plugin reads a call only when it can tell what the pattern is:
 
 The callback of `preg_replace_callback()` takes the shape of a constant
 pattern, or of a pattern built around `preg_quote()`, and the flags must be
-constant too; a callback the plugin cannot type keeps Psalm's
-`callable(string[]): string`. `preg_match_all()` reads its success from the
+constant too; a callback the plugin cannot type keeps Psalm's type.
+`preg_match_all()` reads its success from the
 forms `preg_match()` reads its own from: compared with anything, as
 `preg_match_all(…) > 0`, it says nothing of `$matches`. `preg_split()` reads
 constant flags only. The callbacks of `preg_replace_callback_array()`, and the

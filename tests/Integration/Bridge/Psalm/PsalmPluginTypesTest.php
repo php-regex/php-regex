@@ -315,6 +315,55 @@ final class PsalmPluginTypesTest extends TestCase
     }
 
     /**
+     * A callback of preg_replace_callback() the plugin does not type has
+     * Psalm's own type. It runs on a match alone, so that its array always
+     * holds the whole match, which Psalm says from 7.59.1 on.
+     *
+     * @param string|list<string> $pattern  what the function passes, for one call of it
+     * @param list<list<string>>  $received what the engine passes to the callback
+     * @param int                 $traces   the callbacks of the function
+     */
+    #[Test]
+    #[DataProvider('provideCallbacksLeftToPsalm')]
+    public function test_plugin_types_a_callback_left_to_psalm_as_the_installed_release_does(string $function, string|array $pattern, array $received, int $traces): void
+    {
+        $calls = [];
+        preg_replace_callback($pattern, static function (array $matches) use (&$calls): string {
+            $calls[] = $matches;
+
+            return '';
+        }, 'ab');
+        $this->assertSame($received, $calls);
+
+        $file = 'Types/returns.php';
+        $lines = file(PsalmRun::FIXTURES.'/'.$file) ?: [];
+        $from = array_key_first(array_filter($lines, static fn (string $line): bool => str_starts_with($line, 'function '.$function.'(')));
+        $this->assertNotNull($from, \sprintf('%s declares no %s().', $file, $function));
+        $to = array_key_first(array_filter($lines, static fn (string $line, int $index): bool => $index > $from && '}' === rtrim($line), \ARRAY_FILTER_USE_BOTH));
+
+        $issues = array_values(array_filter(
+            PsalmRun::inFile(self::issues(), $file),
+            static fn (IssueData $issue): bool => $issue->line_from > $from && $issue->line_from <= $to,
+        ));
+
+        $type = PsalmRun::givesTheCallbackTheWholeMatch() ? 'array{0: string, ...<array-key, string>}' : 'array<array-key, string>';
+        $this->assertSame(
+            array_fill(0, $traces, PsalmRun::canonicalTrace('$m: '.$type)),
+            array_map(static fn (IssueData $issue): string => PsalmRun::canonicalTrace($issue->message), $issues),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{function: string, pattern: string|list<string>, received: list<list<string>>, traces: int}>
+     */
+    public static function provideCallbacksLeftToPsalm(): iterable
+    {
+        yield 'a pattern built with a call' => ['function' => 'replace_callback_around_another_call', 'pattern' => '/(a)'.strtolower('B').'/', 'received' => [['ab', 'a']], 'traces' => 2];
+        yield 'a pattern that is not constant' => ['function' => 'replace_callback_pattern_not_constant', 'pattern' => '/a|b/', 'received' => [['a'], ['b']], 'traces' => 1];
+        yield 'an array of patterns' => ['function' => 'replace_callback_array_of_patterns', 'pattern' => ['/(a)/', '/(b)/'], 'received' => [['a', 'a'], ['b', 'b']], 'traces' => 1];
+    }
+
+    /**
      * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all'|'preg_replace_callback', pattern: string, subject: string, flags?: 0|2|256|512, offset?: int, returns: int, matches: array<array-key, string|list<string|int>|null>}>}>
      */
     public static function provideTypeChecks(): iterable
