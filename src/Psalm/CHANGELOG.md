@@ -95,10 +95,12 @@ CHANGELOG
    itself.
  * Psalm 7.58 and later read a silenced call through its `@`, and type
    `$matches` from the groups in `if (@preg_match(…))`, unless the call reads
-   an array element or a property. After
-   `false !== @preg_match(…)`, true of a call that left `[]`, the plugin gave
-   such a Psalm the shape: `$matches` keeps the stub's type there, as without
-   the `@`.
+   an array element or a property. After a comparison of a silenced call,
+   `$matches` now keeps the stub's type on such a Psalm, as without the `@`:
+   after `false !== @preg_match(…)`, true of a call that left `[]`, the
+   plugin gave it the shape, which was wrong, and after
+   `1 === @preg_match(…)` Psalm gave it the groups, which was right and
+   narrower.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
    another value than the one the variable holds, and typed it as a shape,
    or as `array<never, never>`, that PHP does not leave: where the right
