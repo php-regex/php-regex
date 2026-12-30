@@ -343,3 +343,17 @@ function silenced_call_loosely_equal_to_false_with_an_early_exit(string $s): voi
      * @psalm-trace $m
      */
 }
+
+/**
+ * @param array{name: string} $row
+ */
+function silenced_call_that_reads_an_array_element(array $row): void
+{
+    // The "@" may be there for the element: no release of Psalm looks past it.
+    if (@preg_match('/(a)(b)?/', $row['name'], $m)) {
+        /**
+         * @psalm-check-type-exact $m = array<array-key, string>
+         * @psalm-trace $m
+         */
+    }
+}

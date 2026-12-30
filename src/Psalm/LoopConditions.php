@@ -26,6 +26,7 @@ use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Empty_;
+use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\PostDec;
@@ -243,6 +244,17 @@ final class LoopConditions
             if (null !== $known && !\in_array($call, $enclosed, true)) {
                 $writers[$known[0]][] = [$call, $known[1], $known[2], $known[3]];
                 $typed[$known[0]] = ($typed[$known[0]] ?? false) || null !== $known[2];
+            }
+        }
+
+        // Where Psalm reads one of two calls through its "@", the plugin may
+        // type neither, and Psalm keeps the groups of the right one: the left
+        // one may have left [].
+        foreach ($finder->findInstanceOf($conditions, ErrorSuppress::class) as $silenced) {
+            $call = CallAssertions::withoutSilence($silenced);
+            $variable = $call instanceof FuncCall && null !== self::$written ? self::$written[$call][0] ?? null : null;
+            if (null !== $variable && \count($writers[$variable] ?? []) > 1) {
+                $typed[$variable] = true;
             }
         }
 

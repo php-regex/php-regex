@@ -207,7 +207,7 @@ does not change what an unchecked read of `$matches` costs.
 No branch is read from these, and `$matches` keeps Psalm's own type in them:
 a call compared with anything (`1 === preg_match(…)`,
 `preg_match(…) !== false`, `false === preg_match(…)`, `preg_match(…) > 0`),
-`@preg_match(…)`, which Psalm 7.58 and later read themselves (below),
+`@preg_match(…)`, which Psalm 7.58 and later may read themselves (below),
 `$ok = preg_match(…); if ($ok)`, and a `$matches` that is
 not a variable, as `$this->matches`. Psalm reads a plugin's condition only
 from a call that is the condition itself or its negation: this is a limit of
@@ -313,12 +313,13 @@ wherever it writes the condition of a call. Where the plugin types
 `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
 nothing, as after `1 === preg_match(…)` or `preg_match(…) == true`, and for
 a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
-`array<array-key, string>`. Psalm still types it from the groups in three
-places the plugin does not reach: past `while (1 === preg_match(…))` from
-7.39 to 7.47, where its list stands although the call that ended the loop
-left `[]`, past a condition of two compared or silenced calls (below), and
-from 7.58 on in a condition that tests a silenced call, as
-`if (@preg_match(…))`, which Psalm reads through its `@`.
+`array<array-key, string>`. Psalm still types it from the groups where
+the plugin does not reach, as past `while (1 === preg_match(…))` from 7.39
+to 7.47, where its list stands although the call that ended the loop left
+`[]`, in the body of a `switch`, and past a condition of two compared calls
+(below). Psalm 7.58 and later also read a silenced call through its `@`,
+as in `if (@preg_match(…))`, unless the call reads an array element or a
+property, `@preg_match(…, $row['name'], $m)`.
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
@@ -333,8 +334,8 @@ which is optional already, which they write as 7.22 does.
 Two calls may write the same variable in one condition. A `&&` or a `||`
 that is returned, assigned or passed as an argument is read the same way.
 
-- Neither call is compared or silenced. Where one path alone leaves the condition,
-  `$m` is what that path left: past
+- Neither call is compared, and the left one is not silenced. Where one
+  path alone leaves the condition, `$m` is what that path left: past
   `if (preg_match(…) || preg_match(…)) { return; }`, both calls failed, and
   `$m` is `array<never, never>`. Past the `&&` below, either call may have
   been the last to write `$m`, which is `array<array-key, string>` on every
@@ -358,9 +359,8 @@ that is returned, assigned or passed as an argument is read the same way.
   `array<array-key, string>`, where Psalm 7.38 and earlier give the right
   call's shape, `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
   comparison, as `preg_match(…) > 0`, the right call keeps its shape on
-  every release. From 7.58 on, a left call that is silenced and not
-  compared, `@preg_match(…) && preg_match(…)`, is read as one compared
-  with 1.
+  every release. A left call that Psalm reads through its `@`,
+  `@preg_match(…) && preg_match(…)`, counts as one compared with 1.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
@@ -376,8 +376,10 @@ that is returned, assigned or passed as an argument is read the same way.
   Psalm 7.39 types `$m` from the right call alone, although the left one
   may have emptied it: that type is Psalm's, and can be wrong there with
   or without the plugin. Psalm 7.38 and earlier give
-  `array<array-key, string>`. From 7.58 on, the same holds where the right
-  call is silenced, `!@preg_match(…)`: give each call its own variable.
+  `array<array-key, string>`. A call that Psalm reads through its `@` counts
+  as a compared one here too: past
+  `if (@preg_match(…) && !@preg_match(…)) { return; }`, the type can be
+  wrong from 7.58 on. Give each call its own variable.
 
   ```php
   if (1 === preg_match('/(x)/', $s, $m) && 1 !== preg_match('/(a)(b)?/', $t, $m)) {

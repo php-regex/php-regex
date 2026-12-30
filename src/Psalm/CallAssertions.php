@@ -35,6 +35,8 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Spaceship;
+use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\Cast\Bool_;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Eval_;
@@ -364,19 +366,16 @@ final class CallAssertions
     {
         $calls = [];
         foreach ([$comparison->left, $comparison->right] as $side) {
-            $silences = [];
-            for ($operand = $side; $operand instanceof ErrorSuppress; $operand = $operand->expr) {
-                $silences[] = $operand;
-            }
-
+            $operand = self::withoutSilence($side);
             $function = $operand instanceof FuncCall && $operand->name instanceof Name ? CallArguments::globalFunction($operand->name, $source) : null;
             if ($operand instanceof FuncCall && \in_array($function, ['preg_match', 'preg_match_all'], true)) {
                 PsalmInternals::assert($source, $operand, [], []);
                 PsalmInternals::cacheAssertions($source, $operand, null);
                 LoopConditions::leftToPsalm($operand);
                 if ('preg_match' === $function) {
-                    foreach ([$operand, ...$silences] as $read) {
-                        ConditionAssertions::leaveGroupsOut($source, $self, $read, $operand);
+                    ConditionAssertions::leaveGroupsOut($source, $self, $operand, $operand);
+                    if ($side !== $operand) {
+                        ConditionAssertions::leaveGroupsOut($source, $self, $side, $operand);
                     }
 
                     $calls[] = $operand;
@@ -509,8 +508,8 @@ final class CallAssertions
      * What one operand holds, each of its nodes read once: its preg_*
      * calls, the ids of what it writes, as Psalm names them, and the
      * comparisons a preg_match() call of it is an operand of and the "@"
-     * that silence one outside a comparison, each with the id of that
-     * call's $matches, by that id and the node.
+     * that silence one Psalm reads as a condition (silences()), each with
+     * the id of that call's $matches, by that id and the node.
      *
      * A function written in the operand has its own variables, and is not
      * read: its calls are no calls of the condition, and what it writes is
@@ -526,7 +525,7 @@ final class CallAssertions
         $calls = [];
         $written = [];
         $compared = [];
-        $answered = [];
+        $silences = self::silences($operand);
         $targets = [];
         $walked = 0;
         $pending = [$operand];
@@ -560,14 +559,10 @@ final class CallAssertions
                 } elseif ('extract' === Ascii::lower($node->name->getLast())) {
                     $written[self::ANY] = true;
                 }
-            } elseif (($node instanceof ErrorSuppress && !isset($answered[spl_object_id($node)])) || ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true))) {
+            } elseif (isset($silences[spl_object_id($node)]) || ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true))) {
                 // Psalm reads what a call asserts through a comparison as if the call returned a boolean, and through a "@".
-                foreach ($node instanceof ErrorSuppress ? [$node] : [$node->left, $node->right] as $side) {
-                    // The comparison, or the outermost "@", answers for each "@" around the call.
-                    for ($call = $side; $call instanceof ErrorSuppress; $call = $call->expr) {
-                        $answered[spl_object_id($call)] = true;
-                    }
-
+                foreach ($node instanceof BinaryOp ? [$node->left, $node->right] : [$node] as $side) {
+                    $call = self::withoutSilence($side);
                     $matches = $call instanceof FuncCall ? self::matches($call, $source, $self) : null;
                     if (null !== $matches) {
                         $compared[spl_object_id($node).$matches[1]] = [$node, $matches[1]];
@@ -611,6 +606,45 @@ final class CallAssertions
         }
 
         return ['calls' => $calls, 'written' => $written, 'compared' => $compared, 'walked' => $walked];
+    }
+
+    /**
+     * The outermost "@" of each silenced expression Psalm reads as a
+     * condition of its own where the operand is one: the operand, what a !
+     * negates, a (bool) casts or an assignment assigns, and the operands of
+     * a && or a ||. A comparison is read as one, whatever it silences.
+     *
+     * @return array<int, true> by the id of the node
+     */
+    private static function silences(Expr $operand): array
+    {
+        $silences = [];
+        $pending = [$operand];
+        while ([] !== $pending) {
+            $node = array_pop($pending);
+            if ($node instanceof ErrorSuppress) {
+                $silences[spl_object_id($node)] = true;
+                $pending[] = self::withoutSilence($node);
+            } elseif ($node instanceof BooleanNot || $node instanceof Bool_ || $node instanceof Assign) {
+                $pending[] = $node->expr;
+            } elseif ($node instanceof BooleanAnd || $node instanceof BooleanOr || $node instanceof LogicalAnd || $node instanceof LogicalOr) {
+                array_push($pending, $node->left, $node->right);
+            }
+        }
+
+        return $silences;
+    }
+
+    /**
+     * The expression whose value a silenced one is, whatever its "@".
+     */
+    public static function withoutSilence(Expr $expr): Expr
+    {
+        while ($expr instanceof ErrorSuppress) {
+            $expr = $expr->expr;
+        }
+
+        return $expr;
     }
 
     /**

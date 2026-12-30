@@ -94,7 +94,8 @@ CHANGELOG
    call compared with 1 or loosely with a boolean, which such a Psalm reads
    itself.
  * Psalm 7.58 and later read a silenced call through its `@`, and type
-   `$matches` from the groups in `if (@preg_match(…))`. After
+   `$matches` from the groups in `if (@preg_match(…))`, unless the call reads
+   an array element or a property. After
    `false !== @preg_match(…)`, true of a call that left `[]`, the plugin gave
    such a Psalm the shape: `$matches` keeps the stub's type there, as without
    the `@`. A silenced call that is not compared, on the left of a `&&` or a
