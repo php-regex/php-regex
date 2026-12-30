@@ -6,6 +6,14 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `checks.optimizations.options.simplify`, on by default, suggests a pattern
+   without what says nothing in it, `[\s\t]` as `\s` and `\d\d*` as `\d+`.
+   A pattern that would lose nothing but backslashes is not reported.
+ * Over a range of PHP versions, an optimization is suggested where each of
+   them reads the rewrite as the pattern: `/^[\p{L}\p{N}\p{Pc}\w]+$/u` loses
+   its `\w` under `8.2 - 8.3`, and keeps it under `>=8.2`, as `\w` takes the
+   non-spacing marks from PCRE2 10.43 on. It was proven for the lowest version
+   alone.
  * `regex.lint.alternation.unreachable`, a warning on by default, reports a
    branch PCRE never takes because a branch before it always matches first:
    `templates` in `/(temp|templates|tmp)/`, which finds `temp` in
@@ -241,7 +249,9 @@ CHANGELOG
    `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
    no character, but in a class that the target's PCRE2, before 10.45,
    misreads, as `/[[:print:]\s\n]/u` up to 10.42, where `(*NO_JIT)` does
-   not leave it to the interpreter. `[:xdigit:]` in
+   not leave it to the interpreter, and in one that may be read right for
+   that element alone: without its `\n`, `/[^\s\n\x{100}\x{3F4}-\x{520}]/iu` refuses `a`
+   from 10.45 on where the JIT does not run. `[:xdigit:]` in
    `/[[:xdigit:]\x00-\x7f]/u` is reported for a target before 10.43, which
    adds the fullwidth digits to it, whatever PCRE2 runs. Its hint says to escape
    the sign the removal would turn into syntax: without `0-9`,
@@ -447,7 +457,7 @@ CHANGELOG
    tests a subject with it, whichever is read first.
  * The rewrite a lint run suggests drops every flag its
    `regex.lint.flag.useless.*` findings call useless, not only an `s` or an
-   `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`, no longer
+   `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-_]#`, no longer
    `#[^a-zA-Z0-9\-\_]#i`, and `/^<svg[\s>]/iD` is offered `/^<svg[\s>]/i`.
    A rule the configuration turns off adds nothing to what the rewrite
    drops, where an `s` with no dot and an `m` with no `^` or `$` still go,
@@ -517,6 +527,11 @@ CHANGELOG
  * Many `@regex-ignore` comments in one file no longer take a time that grows
    with the square of their number: 8,000 lines with an issue and a comment
    that silences it took seven seconds, they take one.
+ * Nor do many `@regex-target` comments: 8,000 calls with one each took
+   twelve seconds, they take four. The editor, PHPStan and Psalm look them up
+   the same way. Where several cover a line, as the items of one array do,
+   the ranges they leave are joined: thirteen items under
+   `@regex-target php ^8.1 || ^8.2 || ^8.3` filled 512 MB.
  * A long text after `@regex-target` makes it no constraint, as a short one
    does, and is reported so: past some thousand characters, `regex lint`
    stopped with `A regex of the library gave up`.

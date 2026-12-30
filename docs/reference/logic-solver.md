@@ -846,6 +846,7 @@ verbatim:
 | a backreference, subroutine call, callout or control verb | `Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.` |
 | an extended grapheme cluster, `\X`         | `An extended grapheme cluster, "\X", ends where the Unicode segmentation rules say, which the automata solver does not read.` |
 | `\C` under UTF, in a tree read without validation, as `graph` reads one | `Under UTF, "\C" matches one code unit, which can split a character, and the automata solver does not read it.` |
+| a class whose characters the library cannot tell for the PCRE2 of the target: behind `(*NO_JIT)`, one the interpreter of 10.45 and later may misread, `[\x{100}\x{3F4}-\x{520}]` under `iu` | `Which characters this class matches is not known for the PCRE2 of the target, so the automata solver does not read it.` |
 | a conditional group                        | `Conditional groups branch on match state the automata solver cannot read as a pure language.` |
 | a lookaround inside a lookaround           | `A lookaround inside a lookaround is beyond what the automata solver reads.` |
 | an anchor inside a lookaround              | `An anchor inside a lookaround is beyond what the automata solver reads.` |
@@ -944,8 +945,9 @@ Two refinements inside those rules:
   refused and `(?<=\Rx)` holds.
 
 An atom the engine itself refuses to define (the character-set query PCRE
-rejects) is a refusal too, under the first message — never an approximation:
-this solver answers languages, it does not read anything <q>as any character</q>.
+rejects) is a refusal too, never an approximation: under the first message,
+and for a class under the one that says its characters are not known. This
+solver answers languages, it does not read anything <q>as any character</q>.
 Naming a surrogate code point under `/u` — a literal `\x{D800}`, a class
 member, or the endpoint of a range — is refused before the taxonomy: PCRE
 refuses to compile the pattern at all, so there is no language to read, and

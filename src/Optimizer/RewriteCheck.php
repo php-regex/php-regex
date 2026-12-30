@@ -50,6 +50,14 @@ final class RewriteCheck
      */
     private const MATCH_CHECK_WORK = 200_000;
 
+    /**
+     * The pattern and the rewrite refused last: one made again without some
+     * of its steps may come out the same.
+     *
+     * @var array{string, string}|null
+     */
+    private ?array $refused = null;
+
     public function __construct(private readonly LanguageSolver $solver) {}
 
     /**
@@ -59,6 +67,10 @@ final class RewriteCheck
      */
     public function verify(string $original, string $optimized): bool
     {
+        if ([$original, $optimized] === $this->refused) {
+            return false;
+        }
+
         try {
             $verdict = $this->matchCheck($original, $optimized);
         } catch (ComplexityException) {
@@ -69,7 +81,13 @@ final class RewriteCheck
             $verdict = null;
         }
 
-        return $verdict ?? $this->provenInPlace($original, $optimized);
+        if ($verdict ?? $this->provenInPlace($original, $optimized)) {
+            return true;
+        }
+
+        $this->refused = [$original, $optimized];
+
+        return false;
     }
 
     /**

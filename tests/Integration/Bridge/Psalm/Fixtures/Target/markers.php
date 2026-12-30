@@ -22,4 +22,8 @@ function target_markers(string $s): void
     preg_match('/(?aD)(y)/', $s);
     preg_match('/(?aD)(z)/', $s); // @regex-target php>=eight
     preg_match('/(?aD)(w)/', $s); // @regex-target php>=8.2.5
+    // @regex-target-next-line php<8.2.9
+    preg_match('/(?aD)(v)/', $s); // @regex-target php>=8.2.5
+    // @regex-target-next-line php<8.2.5
+    preg_match('/(?aD)(u)/', $s); // @regex-target php>=8.2.9
 }

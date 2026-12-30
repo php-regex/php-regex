@@ -125,7 +125,7 @@ final class OptimizerSafetyTest extends TestCase
     }
 
     /**
-     * @return \Generator<string, array{string, string, array<mixed>}>
+     * @return \Generator<string, array{string, string, array<mixed>}|array{input: string, expected: string, options: array<mixed>}>
      */
     public static function provideOptimizationCases(): \Generator
     {
@@ -158,7 +158,7 @@ final class OptimizerSafetyTest extends TestCase
 
         // --- 7. Safety First ---
         // Scenario A: Capturing groups prevent compaction
-        yield 'Capturing groups block compaction' => ['/(?:(a)b)(?:(a)b)/', '/(?:(a)b)(?:(a)b)/', ['possessive' => true]];
+        yield 'Capturing groups block compaction' => ['input' => '/(?:(a)b)(?:(a)b)/', 'expected' => '/(a)b(a)b/', 'options' => ['possessive' => true]];
         // Scenario B: Non-capturing groups allow compaction
         yield 'Non-capturing groups allow compaction but count < 4' => ['/(?:ab)(?:ab)/', '/abab/', ['possessive' => true]];
         // Scenario C: Alternation factorization disabled by default
@@ -195,22 +195,26 @@ final class OptimizerSafetyTest extends TestCase
      *
      * @param array{possessive: bool} $options
      * @param string|null             $expected the optimized pattern, when it is not the input
+     * @param list<string>            $subjects more to run, for a pattern that needs other characters or a longer text
      */
     #[DataProvider('provideInlineFlagScopeShapes')]
     #[Test]
-    public function test_possessify_reads_inline_flag_scopes_at_any_depth(string $input, array $options, ?string $expected = null): void
+    public function test_possessify_reads_inline_flag_scopes_at_any_depth(string $input, array $options, ?string $expected = null, array $subjects = []): void
     {
         $optimized = Regex::create(['cache' => null])->optimize(
             $input,
             OptimizerOptions::fromArray($options + ['verify_with_automata' => false]),
         )->optimized;
 
-        $this->assertSame(self::matchedOnEverySubject($input), self::matchedOnEverySubject($optimized), \sprintf('Oracle: %s and %s differ.', $input, $optimized));
+        $answers = self::matchedOnEverySubject($input, $subjects);
+        $this->assertContains(1, array_column($answers, 0), 'Oracle: no subject shows what the pattern finds.');
+        $this->assertContains(0, array_column($answers, 0), 'Oracle: no subject shows what the pattern leaves.');
+        $this->assertSame($answers, self::matchedOnEverySubject($optimized, $subjects), \sprintf('Oracle: %s and %s differ.', $input, $optimized));
         $this->assertSame($expected ?? $input, $optimized);
     }
 
     /**
-     * @return iterable<string, array{input: string, options: array{possessive: bool}, expected?: string}>
+     * @return iterable<string, array{input: string, options: array{possessive: bool}, expected?: string, subjects?: list<string>}>
      */
     public static function provideInlineFlagScopeShapes(): iterable
     {
@@ -259,7 +263,8 @@ final class OptimizerSafetyTest extends TestCase
         yield 'plain nested groups are still possessified' => [
             'input' => '/(?:a(?:bc)d)+e/',
             'options' => ['possessive' => true],
-            'expected' => '/(?:a(?:bc)d)++e/',
+            'expected' => '/(?:abcd)++e/',
+            'subjects' => ['abcde', 'xabcdabcdex', 'abcdabce', 'abcd', 'abde'],
         ];
     }
 
@@ -286,14 +291,20 @@ final class OptimizerSafetyTest extends TestCase
 
     /**
      * What preg_match() answers on every string of "a", "b", "x" and a
-     * newline up to four characters long, with the text and the offset of
-     * the match and of each group.
+     * newline up to four characters long, and on the others given, with the
+     * text and the offset of the match and of each group.
+     *
+     * @param list<string> $others
      *
      * @return list<array{int|false, array<array-key, mixed>}>
      */
-    private static function matchedOnEverySubject(string $pattern): array
+    private static function matchedOnEverySubject(string $pattern, array $others = []): array
     {
         $answers = [];
+        foreach ($others as $subject) {
+            $answers[] = [preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE), $matches];
+        }
+
         $subjects = [''];
         for ($length = 0; $length <= 4; $length++) {
             $longer = [];

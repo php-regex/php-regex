@@ -186,6 +186,7 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
     {
         yield 'a match start reset, with nothing else to rewrite' => ['pattern' => '/[bc]*(?:aa)*c\d+x\K/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\K/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\K/', 'kinds' => [], 'proven' => false];
         yield 'a match start reset, beside another rewrite' => ['pattern' => '/[bc]*(?:aa)*c[0-9]+x\K/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\K/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\K/', 'kinds' => [RewriteKind::Digits], 'proven' => true];
+        yield 'a match start reset, beside a group that goes' => ['pattern' => '/[bc]*(?:aa)*(?:c)\d+x\K/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\K/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\K/', 'kinds' => [RewriteKind::GroupRemoved], 'proven' => true];
         yield 'a reference' => ['pattern' => '/([bc]*)(?:aa)*c\d+x\1/', 'madeAgain' => '/([bc]*)(?:aa)*c\d++x\1/', 'refusal' => PriorityNfaBuilder::BACKREFERENCE_MESSAGE, 'optimized' => '/([bc]*)(?:aa)*c\d+x\1/', 'kinds' => [], 'proven' => false];
     }
 

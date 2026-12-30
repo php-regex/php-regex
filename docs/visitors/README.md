@@ -181,12 +181,14 @@ echo $pattern, PHP_EOL; // /foo/i
 ```
 {: data-run="library" }
 
-Three printers write a pattern back:
+Four printers write a pattern back:
 
 - `PatternPrinter::asWritten()` gives it back as its author wrote it: the
   escapes, the comments and the white space `x` skips come from the source,
   and a node the source does not hold, one an optimizer wrote, is spelled by
   the library. `new PatternPrinter()` is the same printer.
+- `PatternPrinter::shortened()` gives it back as written too, but for the
+  backslashes and escapes a character needs none of: `/\%/` prints `/%/`.
 - `PatternPrinter::normalized()` writes it in the library's spelling whatever
   its source, so that two patterns written differently print the same:
   `/a\-b/` prints `/a-b/`.
@@ -217,8 +219,8 @@ changing behavior. It is internal: call `Regex::optimize()` (or
 | Before          | After  | Why                   |
 |-----------------|--------|-----------------------|
 | `[0-9]`         | `\d`   | Shorthand is faster   |
-| `[a-zA-Z_0-9]`  | `\w`   | Same set, shorter     |
-| `[0123456789]`  | `[0-9]`| Digits fold into a range |
+| `[0123456789]`  | `\d`   | The ten digits, shorter |
+| `[\s\t]`        | `\s`   | The type holds the tab |
 | `(?:a)`         | `a`    | Unnecessary group     |
 | `a{1}`          | `a`    | Redundant quantifier  |
 | `a{0,1}`        | `a?`   | Same bounds, shorter  |

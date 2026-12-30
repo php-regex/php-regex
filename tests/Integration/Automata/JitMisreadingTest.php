@@ -390,6 +390,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a group repeated that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)+/', 'subjects' => ['1999', '19999'], 'found' => ['1999', '19999']];
         yield 'a choice of characters before a greedy repeat alone in the last alternative of an atomic group' => ['pattern' => '/(?>[12]|9+)1/', 'subjects' => ['991', '9921'], 'found' => ['991', '21']];
         yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/(?>9+)1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
+        yield 'a greedy repeat alone in an atomic group, after an option that turns no repeat lazy' => ['pattern' => '/(?i)(?>9+)1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
         yield 'a greedy repeat alone in an atomic group, after a character' => ['pattern' => '/1(?>9+)1/', 'subjects' => ['1991', '19919', '11991'], 'found' => ['1991', '1991', '1991']];
         yield 'a greedy repeat alone in an atomic group a group captures, after a character' => ['pattern' => '/1((?>9+))1/', 'subjects' => ['1991', '19919'], 'found' => ['1991', '1991']];
         yield 'a greedy repeat in the last alternative of an atomic group, after a boundary' => ['pattern' => '/\b(?>1|9+)1/', 'subjects' => ['8991 991', '911'], 'found' => ['991', '91']];

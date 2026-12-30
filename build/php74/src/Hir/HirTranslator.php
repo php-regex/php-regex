@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Hir;
 
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -124,6 +125,12 @@ final class HirTranslator
 
     private string $startVerbs = '';
 
+    /**
+     * The start verbs without "(*CASELESS_RESTRICT)", which a set is asked
+     * for under: the restriction is in the flags.
+     */
+    private string $verbsOfASet = '';
+
     private string $source = '';
 
     /**
@@ -203,7 +210,10 @@ final class HirTranslator
         $this->groupNumbers = $this->numberGroups($regex);
         $this->defined = [];
 
-        $flags = 0;
+        // "(*CASELESS_RESTRICT)" is a pattern-wide r, which "(?-r)" takes off:
+        // a set is asked for under r, as the verb would hold there too.
+        $this->verbsOfASet = str_replace('(*CASELESS_RESTRICT)', '', $this->startVerbs);
+        $flags = $this->verbsOfASet === $this->startVerbs ? 0 : self::RESTRICT;
         foreach (['i' => self::CASELESS, 's' => self::DOT_ALL, 'm' => self::MULTILINE, 'x' => self::EXTENDED, 'U' => self::UNGREEDY, 'r' => self::RESTRICT] as $letter => $bit) {
             if (false !== strpos($regex->flags, $letter)) {
                 $flags |= $bit;
@@ -501,6 +511,10 @@ final class HirTranslator
                 return $this->surrogateHir($node);
             }
 
+            if ($this->isMisread($node, $flags)) {
+                return $this->opaque($node, new Properties(1, 1, false, null, null, null, [], [], 0, false, false));
+            }
+
             // Under xx a class skips its unescaped spaces and tabs, "[a b]"
             // is "[ab]": the engine reads such a class. So it does a class of
             // a byte and the other case another locale's tables give it,
@@ -559,7 +573,7 @@ final class HirTranslator
         }
 
         $atom = ClassSetProvider::spelledFor($atom, $this->target);
-        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startVerbs, $this->unicodeFlag, $this->locale, ($nullsafeVariable2 = $this->target) ? $nullsafeVariable2->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf()) : null, $this->target);
+        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->verbsOfASet, $this->unicodeFlag, $this->locale, ($nullsafeVariable2 = $this->target) ? $nullsafeVariable2->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf()) : null, $this->target);
         if (null === $set) {
             // PCRE refused the atom on its own, or gave up scanning it under
             // its limits, or the running engine has no name for a property
@@ -686,12 +700,12 @@ final class HirTranslator
         if ([] !== $codePoints) {
             $flat[] = new LiteralHir($codePoints, $literalStart, $literalEnd);
         }
-        $matchSubject696 = \count($flat);
+        $matchSubject710 = \count($flat);
 
         switch (true) {
-            case 0 === $matchSubject696:
+            case 0 === $matchSubject710:
                 return new EmptyHir($start, $end);
-            case 1 === $matchSubject696:
+            case 1 === $matchSubject710:
                 return $flat[0];
             default:
                 return new ConcatHir($flat, $start, $end);
@@ -699,10 +713,48 @@ final class HirTranslator
     }
 
     /**
+     * Whether "(*NO_JIT)" leaves a class of characters alone to an
+     * interpreter that may take others for them (see WideClass). No set says
+     * what it matches: where a match may open with the class, PCRE2 may look
+     * for its characters as they are written, and refuse the others.
+     */
+    private function isMisread(CharClassNode $node, int $flags): bool
+    {
+        if (!$this->unicode || false === strpos($this->startVerbs, NoJit::VERB) || !($this->target ?? PcreTarget::runtime())->supports(PcreFeature::WideClassMayTakeEveryByte())) {
+            return false;
+        }
+
+        $modifiers = (0 !== ($flags & self::CASELESS) ? 'i' : '').(0 !== ($flags & self::RESTRICT) ? 'r' : '');
+
+        return WideClass::mayTakeEveryByte($this->charactersOf($node) ?? [], $modifiers, $this->target);
+    }
+
+    /**
      * The set of a class made of characters and ranges only, without asking
      * the engine; null when it holds anything else.
      */
     private function directClass(CharClassNode $node): ?CharSet
+    {
+        $ranges = $this->charactersOf($node);
+        if (null === $ranges) {
+            return null;
+        }
+
+        // Joined once: a class may write thousands of members.
+        $set = CharSet::fromRanges($ranges);
+
+        // A range may straddle the surrogate block, which no subject holds:
+        // the set keeps the real characters and leaves the hole out.
+        return $node->isNegated ? CharSet::universe($this->unicode)->subtract($set) : $set->intersect(CharSet::universe($this->unicode));
+    }
+
+    /**
+     * The first and the last character of each member of the class, or null
+     * where one of them is no character and no range.
+     *
+     * @return list<array{int, int}>|null
+     */
+    private function charactersOf(CharClassNode $node): ?array
     {
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
         $ranges = [];
@@ -727,12 +779,7 @@ final class HirTranslator
             $ranges[] = [$codePoint, $codePoint];
         }
 
-        // Joined once: a class may write thousands of members.
-        $set = CharSet::fromRanges($ranges);
-
-        // A range may straddle the surrogate block, which no subject holds:
-        // the set keeps the real characters and leaves the hole out.
-        return $node->isNegated ? CharSet::universe($this->unicode)->subtract($set) : $set->intersect(CharSet::universe($this->unicode));
+        return $ranges;
     }
 
     /**

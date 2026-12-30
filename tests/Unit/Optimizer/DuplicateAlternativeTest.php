@@ -122,8 +122,8 @@ final class DuplicateAlternativeTest extends TestCase
 
         yield 'beside a count of one and a class written twice' => [
             'pattern' => '/(a|a)b{1}[aa]/',
-            'optimized' => '/(a)b[a]/',
-            'changes' => [Rewriter::DUPLICATE_ALTERNATIVE, Rewriter::COUNT_OF_ONE, Rewriter::CLASS_MEMBERS],
+            'optimized' => '/(a)ba/',
+            'changes' => [Rewriter::DUPLICATE_ALTERNATIVE, Rewriter::COUNT_OF_ONE, Rewriter::CLASS_MEMBERS, Rewriter::CLASS_OF_ONE],
         ];
 
         // Without canonical classes, a class keeps its members as written.
@@ -161,12 +161,12 @@ final class DuplicateAlternativeTest extends TestCase
             'changes' => [Rewriter::DUPLICATE_ALTERNATIVE],
         ];
 
-        // Only the group an alternation leaves is removed: one written
-        // around a repeat stays as written.
+        // The group an alternation leaves goes, and so does one written
+        // around a repeat.
         yield 'a group written around a repeat' => [
             'pattern' => '/(?:a*)b/',
-            'optimized' => '/(?:a*)b/',
-            'changes' => [],
+            'optimized' => '/a*b/',
+            'changes' => [Rewriter::GROUP_REMOVED],
         ];
 
         // Alternatives written alike go before classes are merged: "\d|\d"
@@ -308,6 +308,21 @@ final class DuplicateAlternativeTest extends TestCase
             'optimized' => '/b*(?:(*THEN)\b|(*THEN)\b)b/',
             'naive' => '/b*(*THEN)\bb/',
             'subject' => 'bx',
+        ];
+
+        // The last "#" opens a comment, which matches the empty string.
+        yield 'a comment that ends the pattern' => [
+            'pattern' => '/\#|ab|#/x',
+            'optimized' => '/\#|ab|#/x',
+            'naive' => '/\#|ab/x',
+            'subject' => 'b',
+        ];
+
+        yield 'a type and a comment that ends the pattern' => [
+            'pattern' => '/a\w\#|b|a\w#/x',
+            'optimized' => '/a\w\#|b|a\w#/x',
+            'naive' => '/a\w\#|b/x',
+            'subject' => 'aa',
         ];
     }
 

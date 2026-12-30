@@ -103,6 +103,7 @@ php_regex:
             factorize: false
             min_quantifier_count: 4
             verify_with_automata: true  # suggest only the rewrites the automata prove
+            simplify: true              # take out what says nothing, [\s\t] as \s
     paths: [src]       # read from %kernel.project_dir%
     exclude: [vendor]  # a directory of the project, wherever it lies under the paths
     report_unmatched_ignores: true  # report the @regex-ignore markers that silence nothing
@@ -389,7 +390,7 @@ Each one is read as the pattern Symfony runs:
   breaks the route is invalid: `[{]` leaves the router's braces
   unbalanced, `a\$` loses its `$` and escapes the group's `)`. What the
   router adds is not the requirement's to change: a useless `s` or `D`, a
-  rewrite that only drops a flag, and a repeated unnamed group (the router
+  rewrite that only drops a flag, what `simplify` takes out, and a repeated unnamed group (the router
   makes it non-capturing), or a named one where the router drops its name,
   are not reported.
 - A security `path` (in `access_control` or as a firewall `pattern`) is

@@ -165,6 +165,14 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
             'hints' => ['Remove "a-z": the class matches the same characters without it.'],
             'without' => '/[\wb]/',
         ];
+        // "a-c" is in "\D" under i too, which this rule names; "b" is in
+        // "a-c", and is left to the redundant-elements rule.
+        yield 'a range beside a letter of it, caselessly' => [
+            'pattern' => '/[a-cb\D]/i',
+            'messages' => ['Character class element "a-c" at offset 1 is covered by "\D".'],
+            'hints' => ['Remove "a-c": the class matches the same characters without it.'],
+            'without' => '/[b\D]/i',
+        ];
         // "a-z" is in "[:alpha:]" too, which goes as well: each is named
         // with an element the class keeps.
         yield 'a range in a class that goes too' => [

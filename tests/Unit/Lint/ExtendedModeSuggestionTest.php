@@ -56,7 +56,7 @@ final class ExtendedModeSuggestionTest extends TestCase
         // what they match included.
         $rewrites = [
             ['/ [0-9]+(?!b) /x', '/ \d+(?!b) /x'],
-            ['/ (?:[0-9]+b?)1 /x', '/ (?:\d+b?)1 /x'],
+            ['/ (?:[0-9]+b?)1 /x', '/ \d+b?1 /x'],
             ["/\n  a+(?!b)  # a run\n  [0-9]?\n/x", "/\n  a+(?!b)  # a run\n  \\d?\n/x"],
         ];
         foreach ($rewrites as [$pattern, $rewrite]) {
@@ -71,7 +71,7 @@ final class ExtendedModeSuggestionTest extends TestCase
 
         $options = new OptimizerOptions(possessive: true, verifyWithAutomata: false);
         $optimized = static fn (array $suggestions): array => array_map(static fn (OptimizationResult $suggestion): string => $suggestion->optimized, $suggestions);
-        $this->assertSame(['/ (?:\d+b?)1 /x'], $optimized($this->suggestions('/ (?:[0-9]+b?)1 /x', $options)));
+        $this->assertSame(['/ \d+b?1 /x'], $optimized($this->suggestions('/ (?:[0-9]+b?)1 /x', $options)));
         $this->assertSame(['/ \d+(?!b) /x'], $optimized($this->suggestions('/ [0-9]+(?!b) /x', $options)));
         $this->assertSame(["/\n  a+(?!b)  # a run\n  \\d?\n/x"], $optimized($this->suggestions("/\n  a+(?!b)  # a run\n  [0-9]?\n/x", $options)));
     }

@@ -864,10 +864,17 @@ final class RewriterEdgeCasesTest extends TestCase
         $this->assertInstanceOf(QuantifierNode::class, $result);
         $this->assertSame('?', $result->quantifier);
 
-        // Test {1} -> remove quantifier
+        // Test {3,3} -> {3}
+        $quantifier5 = new QuantifierNode($node, '{3,3}', QuantifierType::Lazy, 0, 6);
+        $result = $this->invokePrivate($optimizer, 'normalizeQuantifier', [$quantifier5]);
+        $this->assertInstanceOf(QuantifierNode::class, $result);
+        $this->assertSame('{3}', $result->quantifier);
+        $this->assertSame(QuantifierType::Lazy, $result->type);
+
+        // Test {1} -> remove quantifier, before its item is rewritten
         $quantifier4 = new QuantifierNode($node, '{1}', QuantifierType::Greedy, 0, 4);
-        $result = $this->invokePrivate($optimizer, 'normalizeQuantifier', [$quantifier4]);
-        $this->assertSame($node, $result);
+        $this->assertTrue($this->invokePrivate($optimizer, 'isCountOfOne', [$quantifier4]));
+        $this->assertSame($node, $quantifier4->accept(new Rewriter()));
 
         // Test {0} -> empty literal
         $quantifier5 = new QuantifierNode($node, '{0}', QuantifierType::Greedy, 0, 4);
@@ -1004,7 +1011,7 @@ final class RewriterEdgeCasesTest extends TestCase
 
         $alternatives = [$class1, $class2];
         /** @var array<NodeInterface> $result */
-        $result = $this->invokePrivate($optimizer, 'mergeAdjacentCharClasses', [$alternatives]);
+        $result = $this->invokePrivate($optimizer, 'mergeAdjacentCharClasses', [$alternatives, static fn (): bool => true, static fn (): bool => false]);
         $this->assertCount(1, $result);
         $this->assertInstanceOf(CharClassNode::class, $result[0]);
     }

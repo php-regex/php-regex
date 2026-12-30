@@ -65,7 +65,7 @@ final class TargetConstraint
             return null;
         }
 
-        return new self($php, $pcre);
+        return new self(null === $php ? null : self::merge($php), null === $pcre ? null : self::merge($pcre));
     }
 
     /**
@@ -223,17 +223,26 @@ final class TargetConstraint
             return $left ?? $right;
         }
 
+        // Intervals that overlap would each meet the same ones of the other
+        // union, and as many times over with each union met after it.
+        [$left, $right] = [self::merge($left), self::merge($right)];
         $both = [];
-        foreach ($left as [$leftFrom, $leftBelow]) {
-            foreach ($right as [$rightFrom, $rightBelow]) {
-                $from = max($leftFrom, $rightFrom);
-                $below = null === $leftBelow ? $rightBelow : (null === $rightBelow ? $leftBelow : min($leftBelow, $rightBelow));
-                if (null === $below || $from < $below) {
-                    $both[] = [$from, $below];
-                }
+        for ($i = $j = 0; $i < \count($left) && $j < \count($right);) {
+            [$leftFrom, $leftBelow] = $left[$i];
+            [$rightFrom, $rightBelow] = $right[$j];
+            $from = max($leftFrom, $rightFrom);
+            $below = null === $leftBelow ? $rightBelow : (null === $rightBelow ? $leftBelow : min($leftBelow, $rightBelow));
+            if (null === $below || $from < $below) {
+                $both[] = [$from, $below];
+            }
+
+            // The one that ends first meets none of those after.
+            if (null !== $leftBelow && $leftBelow === $below) {
+                $i++;
+            } else {
+                $j++;
             }
         }
-        usort($both, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         return $both;
     }

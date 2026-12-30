@@ -27,7 +27,7 @@ final class TargetMarkerFixture
         preg_match('/(?a)\d+/', $s);
         preg_match('/(?a)\d+/', $s); // @regex-target php>=9.0
         preg_match('/(?a)\d+/', $s); // @regex-target php>=eight
-        if (PHP_VERSION_ID < 80500) {
+        if (\PHP_VERSION_ID < 80500) {
             preg_match('/(?<=a\Kb)c/', $s); // @regex-target php>=8.4
         }
     }
@@ -37,6 +37,17 @@ final class TargetMarkerFixture
      */
     public function keep(string $s): void
     {
+        preg_match('/(?<=a\Kb)c/', $s);
+    }
+
+    public function both(string $s): void
+    {
+        // @regex-target-next-line php<8.5
+        preg_match('/(?a)\d+/', $s); // @regex-target php>=8.4
+        // @regex-target-next-line php<8.5
+        preg_match('/(?a)\d+/', $s); // @regex-target php>=8.2
+        // @regex-target-next-line php<8.5
+        preg_match('/(?<=a\Kb)c/', $s); // @regex-target php>=8.4
         preg_match('/(?<=a\Kb)c/', $s);
     }
 }

@@ -113,6 +113,17 @@ final class ClassSetProvider
     private const TURKISH_I = [0x49, 0x69, 0x130, 0x131];
 
     /**
+     * What an "r" for the whole pattern is written as.
+     */
+    private const CASELESS_RESTRICT = '(*CASELESS_RESTRICT)';
+
+    /**
+     * A property, or a class made of types, properties and POSIX classes
+     * alone: "r" parts letters written, and it writes none.
+     */
+    private const WRITES_NO_LETTER = '/^(?:(?<property>\\\\[pP](?:\{[^{}]*+\}|[A-Za-z]))|\[\^?(?:(?&property)|\\\\[dDsSwWhHvV]|\[:\^?[a-z]++:\])++\])$/D';
+
+    /**
      * The general categories caseless matching leaves as they are: all but
      * Lu, Ll and Lt, which it reads otherwise from PCRE2 10.45.
      */
@@ -348,6 +359,13 @@ final class ClassSetProvider
     {
         StaticCaches::register(self::class, self::clear(...));
 
+        // The verb is an "r" for the whole pattern, which is read whatever the
+        // engine that runs, and only where it bears on the atom.
+        if (str_contains($startVerbs, self::CASELESS_RESTRICT)) {
+            $startVerbs = str_replace(self::CASELESS_RESTRICT, '', $startVerbs);
+            $modifiers .= str_contains($modifiers, 'r') ? '' : 'r';
+        }
+
         $atom = self::spelledOnce($atom);
         $modifiers = self::bearingOn($atom, $modifiers, $unicode, $startVerbs);
         $global = $unicodeFlag && $unicode ? 'u' : '';
@@ -362,7 +380,8 @@ final class ClassSetProvider
             str_contains($modifiers, 'i') => CharacterTables::pairingLetters($locale),
             default => CharacterTables::BUILT_IN,
         };
-        $restricted = str_contains($modifiers, 'r');
+        // An engine that reads an extended class reads "r" too, and is asked.
+        $restricted = str_contains($modifiers, 'r') && !(str_starts_with($atom, '(?[') && PcreTarget::runtime()->supports(PcreFeature::ExtendedCharClass));
         $apart = null === $target ? [] : self::readingsApart($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $target);
         // A caseless byte under (*UCP) the target's release reads otherwise
         // than the running engine.
@@ -471,11 +490,13 @@ final class ClassSetProvider
      * 10.45 and as written before; "word" for "\w" and "[:word:]" under UCP
      * and "\p{Xwd}", which take the non-spacing marks and the connector
      * punctuation from 10.43; "xdigit" for "[:xdigit:]" under UCP, which
-     * takes the fullwidth hex digits from 10.43; "interpreter" for a
-     * caseless class behind "(*NO_JIT)", which the interpreter may read
-     * otherwise from 10.45 (see casesOf()). Read from the text of the atom:
-     * one that only seems to hold such a member is read as a class of its
-     * members all the same.
+     * takes the fullwidth hex digits from 10.43; "interpreter" for a class
+     * behind "(*NO_JIT)", which the interpreter may read otherwise from
+     * 10.45 (see WideClass); "negated" for a class that holds a negated type
+     * or POSIX class kept to ASCII, which before 10.45 loses what it holds
+     * past U+00FF beside another member. Read from the text of the atom: one
+     * that only seems to hold such a member is read as a class of its members
+     * all the same.
      *
      * @return list<string>
      */
@@ -489,11 +510,16 @@ final class ClassSetProvider
             $readings[] = 'cased';
         }
 
-        // A class of one POSIX class writes no character.
-        if ($unicode && str_contains($modifiers, 'i') && str_contains($startVerbs, NoJit::VERB) && str_starts_with($atom, '[')
-            && !(str_starts_with($atom, '[[:') && strpos($atom, ']') === \strlen($atom) - 2)
-            && $target->supports(PcreFeature::CaselessClassMayTakeEveryByte) !== $engine->supports(PcreFeature::CaselessClassMayTakeEveryByte)) {
+        // Such a class writes U+0100 or U+0101: by its number, in octal as
+        // "\400", or as itself.
+        if ($unicode && str_contains($startVerbs, NoJit::VERB) && str_starts_with($atom, '[')
+            && $apart(PcreFeature::WideClassMayTakeEveryByte) && 1 === LibraryPcre::match('/\\\\(?:[xoN]\{|[4-7][0-7]{2})|[\x80-\xFF]/', $atom)) {
             $readings[] = 'interpreter';
+        }
+
+        $ucp = $unicodeFlag || str_contains($startVerbs, '(*UCP)');
+        if ($unicode && $apart(PcreFeature::NegatedAsciiClassHeldBesideAMember) && self::holdsANegatedClassKeptToAscii($atom, $modifiers, $ucp)) {
+            $readings[] = 'negated';
         }
 
         // No byte is a mark, a connector but "_", or a fullwidth digit; and
@@ -503,7 +529,6 @@ final class ClassSetProvider
             return $readings;
         }
 
-        $ucp = $unicodeFlag || str_contains($startVerbs, '(*UCP)');
         $word = \in_array('xwd', $names, true)
             || ($ucp && (str_contains($atom, ':word:]') || str_contains($atom, ':^word:]') || 1 === LibraryPcre::match('/(?<!\\\\)(?:\\\\\\\\)*+\\\\[wW]/', $atom)));
         if ($word && $apart(PcreFeature::UcpWordTakesMarksAndConnectors)) {
@@ -515,6 +540,36 @@ final class ClassSetProvider
         }
 
         return $readings;
+    }
+
+    /**
+     * Whether the atom is a class that holds, beside another member, a negated
+     * type or POSIX class kept to ASCII: under the properties of Unicode by an
+     * option of its own, "(?aW)" for "\W", or by "(?a)"; without them, by the
+     * tables of the locale. There it may be read apart beside a POSIX class,
+     * and beside a property in a class that holds a caret, which may negate it
+     * from behind "\E" or a space. "[:^ascii:]" is of ASCII with no option,
+     * and any other POSIX class beside it counts.
+     */
+    private static function holdsANegatedClassKeptToAscii(string $atom, string $modifiers, bool $ucp): bool
+    {
+        if (1 !== LibraryPcre::match('/^\[\^?+(?!(?:\\\\[DSW]|\[:\^[a-z]++:\])\]$)/', $atom)) {
+            return false;
+        }
+
+        if (substr_count($atom, '[:') > 1 && str_contains($atom, '[:^ascii:]')) {
+            return true;
+        }
+
+        $all = str_contains(str_replace(['aD', 'aS', 'aW', 'aP', 'aT'], '', $modifiers), 'a');
+        $isReadApart = str_contains($atom, '[:') || (str_contains($atom, '^') && 1 === LibraryPcre::match('/\\\\[pP]/', $atom));
+        foreach (['aD' => '\\\\D', 'aS' => '\\\\S', 'aW' => '\\\\W', 'aP' => '\[:\^', 'aT' => '\[:\^x?digit:'] as $option => $spelling) {
+            if (($ucp ? $all || str_contains($modifiers, $option) : $isReadApart) && 1 === LibraryPcre::match('/'.$spelling.'/', $atom)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -674,12 +729,14 @@ final class ClassSetProvider
      * of what it holds, nor for the dot, which holds every character but
      * the newlines, nor for a general category but Lu, Ll and Lt (each
      * holds the same set with "i" and without on PCRE2 10.39 to 10.50).
-     * "r" only with "i" under UTF or UCP, and for one character only when
-     * Unicode folds it across the ASCII boundary, or it is an i under
-     * (*TURKISH_CASING); the ASCII options not for one character, nor for a
-     * class of characters and ranges, which hold none of the "\d", "\s",
-     * "\w" or POSIX classes they read. An engine older than PCRE2 10.43
-     * refuses both, and reads the atom as the target does once they are off.
+     * "r" only with "i" under UTF or UCP, not for a property nor for a class
+     * that writes no character (each holds the same set with "r" and without
+     * on PCRE2 10.44 and 10.50), and for one character only when Unicode folds
+     * it across the ASCII boundary, or it is an i under (*TURKISH_CASING); the
+     * ASCII options not for one character, nor for a class of characters and
+     * ranges, which hold none of the "\d", "\s", "\w" or POSIX classes they
+     * read. An engine older than PCRE2 10.43 refuses both, and reads the atom
+     * as the target does once they are off.
      */
     private static function bearingOn(string $atom, string $modifiers, bool $unicode, string $startVerbs): string
     {
@@ -688,19 +745,20 @@ final class ClassSetProvider
             $modifiers = str_replace(['aD', 'aS', 'aW', 'aP', 'aT', 'a'], '', $modifiers);
         }
 
-        if (!str_contains($modifiers, 'i') || (!$unicode && !str_contains($startVerbs, '(*UCP)'))
-            || (null !== $codePoint && !\in_array($codePoint, self::FOLDED_ACROSS_ASCII, true)
-                && !(\in_array($codePoint, self::TURKISH_I, true) && str_contains($startVerbs, '(*TURKISH_CASING)')))) {
-            $modifiers = str_replace('r', '', $modifiers);
-        }
-
         if ('.' !== $atom) {
             $modifiers = str_replace('s', '', $modifiers);
         }
 
-        if (\in_array($atom, ['.', '\\d', '\\D', '\\s', '\\S', '\\w', '\\W', '\\h', '\\H', '\\v', '\\V'], true)
+        if (\in_array($atom, ['.', '\\N', '\\d', '\\D', '\\s', '\\S', '\\w', '\\W', '\\h', '\\H', '\\v', '\\V'], true)
             || (str_starts_with($atom, '\\p{') || str_starts_with($atom, '\\P{')) && \in_array(substr($atom, 3, -1), self::CASE_FREE_CATEGORIES, true)) {
             $modifiers = str_replace('i', '', $modifiers);
+        }
+
+        if (str_contains($modifiers, 'r') && (!str_contains($modifiers, 'i') || (!$unicode && !str_contains($startVerbs, '(*UCP)'))
+            || (null !== $codePoint && !\in_array($codePoint, self::FOLDED_ACROSS_ASCII, true)
+                && !(\in_array($codePoint, self::TURKISH_I, true) && str_contains($startVerbs, '(*TURKISH_CASING)')))
+            || 1 === LibraryPcre::match(self::WRITES_NO_LETTER, $atom))) {
+            $modifiers = str_replace('r', '', $modifiers);
         }
 
         $extendedMore = str_contains($modifiers, 'xx');
@@ -866,9 +924,9 @@ final class ClassSetProvider
      * a class of several characters by Unicode's cases: under glibc's
      * tr_TR.UTF-8 "i" and "[i]" hold "i" alone, and "[iq]" holds "I" too.
      * "k" and "s" have Unicode's cases there as well, and "i" and "I" under
-     * "(*TURKISH_CASING)", unless "r" or "(*CASELESS_RESTRICT)" keeps ASCII
-     * apart: the characters past ASCII they fold with then hold themselves
-     * alone. Any other character has Unicode's cases.
+     * "(*TURKISH_CASING)", unless "r" keeps ASCII apart: the characters past
+     * ASCII they fold with then hold themselves alone. Any other character
+     * has Unicode's cases.
      *
      * Where the tables give a letter neither its pair nor itself, or the
      * interpreter reads it otherwise than they say, the engine is asked, for
@@ -885,7 +943,7 @@ final class ClassSetProvider
     private static function readAlone(int $codePoint, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, string $tables, ?bool $ucpFoldsPastAscii = null, bool $negated = false): CharSet|false|null
     {
         $character = CharSet::single($codePoint);
-        $restricted = str_contains($modifiers, 'r') || str_contains($startVerbs, '(*CASELESS_RESTRICT)');
+        $restricted = str_contains($modifiers, 'r');
         $folded = \in_array($codePoint, self::foldedAcrossAscii($startVerbs), true);
         if ($codePoint > 0x7F || !Ascii::isAlpha(\chr($codePoint)) || ($folded && !$restricted)) {
             return $folded && $restricted ? $character : self::readTogether($character, $unicode, $modifiers, $startVerbs, $unicodeFlag, $ucpFoldsPastAscii);
@@ -983,19 +1041,17 @@ final class ClassSetProvider
      * else but for the ones asked of the engine: "k" and "s", which Unicode
      * folds with the Kelvin sign and the long s, and under
      * "(*TURKISH_CASING)" "i" and "I", which hold the capital dotted I and
-     * the small dotless i instead of each other; none of them under
-     * "(*CASELESS_RESTRICT)", which keeps ASCII apart. So are the characters
-     * past ASCII, together. Each answer is kept: classes that differ by
-     * their other letters ask for the same ones. Null when PCRE refuses the
-     * characters or gives up on them: the atom is then scanned whole, which
-     * says which of the two.
+     * the small dotless i instead of each other. So are the characters past
+     * ASCII, together. Each answer is kept: classes that differ by their other
+     * letters ask for the same ones. Null when PCRE refuses the characters or
+     * gives up on them: the atom is then scanned whole, which says which of
+     * the two.
      */
     private static function withOtherCases(CharSet $written, string $startVerbs, bool $unicodeFlag): ?CharSet
     {
         $set = $written->intersect(CharSet::range(0, 0x7F));
         $pastAscii = $written->subtract($set);
-        $restricted = str_contains($startVerbs, '(*CASELESS_RESTRICT)');
-        $turkish = !$restricted && str_contains($startVerbs, '(*TURKISH_CASING)');
+        $turkish = str_contains($startVerbs, '(*TURKISH_CASING)');
         $paired = $turkish ? $set->subtract(self::ofCodePoints([0x49, 0x69])) : $set;
         foreach ([[0x41, 0x5A, 0x20], [0x61, 0x7A, -0x20]] as [$from, $to, $apart]) {
             $letters = $paired->intersect(CharSet::range($from, $to))->ranges;
@@ -1003,7 +1059,7 @@ final class ClassSetProvider
         }
 
         $questions = $pastAscii->isEmpty() ? [] : [$pastAscii];
-        foreach ([...($turkish ? [0x49, 0x69] : []), ...($restricted ? [] : [0x6B, 0x73])] as $letter) {
+        foreach ([...($turkish ? [0x49, 0x69] : []), 0x6B, 0x73] as $letter) {
             if ($set->contains($letter)) {
                 $questions[] = CharSet::single($letter);
             }
@@ -1028,10 +1084,10 @@ final class ClassSetProvider
      * gives up on them.
      *
      * U+0001, which has no other case, is asked with several characters and
-     * taken off the answer: for some caseless classes that write no
-     * character below U+0100, as "[\x{100}\x{3F4}-\x{520}]", the interpreter
-     * of PCRE2 10.46 to 10.50 takes every one of those. One character is
-     * asked as itself, not as a class.
+     * taken off the answer: for a class that writes no character below
+     * U+0100, as "[\x{100}\x{3F4}-\x{520}]", the interpreter of PCRE2 10.45
+     * and later may take every one of those (see WideClass). One character
+     * is asked as itself, not as a class.
      */
     private static function casesOf(CharSet $characters, string $startVerbs, bool $unicodeFlag): ?CharSet
     {
@@ -1288,23 +1344,20 @@ final class ClassSetProvider
 
         $universe = CharSet::universe($unicode);
         $set = $class->isNegated ? $universe->subtract($set) : $set->intersect($universe);
-        if (!$unicode || !str_contains($modifiers, 'i') || !str_contains($startVerbs, NoJit::VERB) || ($alone && $ranges[0][0] <= 0x7F)) {
+        if (!$unicode || !str_contains($startVerbs, NoJit::VERB) || !WideClass::mayTakeEveryByte($ranges, $modifiers, $target)) {
             return $set;
         }
 
-        // The interpreter, which "(*NO_JIT)" leaves the pattern to, reads the
-        // characters below U+0100 otherwise in some caseless classes (see
-        // casesOf()). The running one says so for a target that reads the
-        // class as it does. For another, the class is as composed up to PCRE2
-        // 10.44, and from 10.45 where it writes a character below U+0100, or
-        // none at all: those the interpreter reads right.
+        // The interpreter, which "(*NO_JIT)" leaves the pattern to, may read
+        // the characters below U+0100 otherwise there from PCRE2 10.45 on.
+        // The running one says so for a target that reads the class as it
+        // does.
         if (null !== $target && [] !== self::readingsApart($atom, true, $modifiers, $startVerbs, $unicodeFlag, $target)) {
-            return [] === $ranges || !$target->supports(PcreFeature::CaselessClassMayTakeEveryByte) || min(array_column($ranges, 0)) <= 0xFF ? $set : false;
+            return $target->supports(PcreFeature::WideClassMayTakeEveryByte) ? false : $set;
         }
 
-        // Asked of the class itself, but for one character of ASCII alone,
-        // which it reads as the JIT does. An engine that refuses "r" leaves
-        // the set as it is.
+        // Asked of the class itself. An engine that refuses "r" leaves the
+        // set as it is.
         $runs = null;
         CharacterTables::under($tables, static function () use (&$runs, $atom, $modifiers, $startVerbs, $unicodeFlag, $delimiter): void {
             $runs = self::matchAll(self::probe($atom, true, $modifiers, $unicodeFlag ? 'u' : '', $startVerbs, $delimiter), self::textOf(CharSet::range(0, 0xFF)));

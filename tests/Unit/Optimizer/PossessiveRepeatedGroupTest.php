@@ -128,7 +128,8 @@ final class PossessiveRepeatedGroupTest extends TestCase
     /**
      * A run of a body that matches one way is given back whole, from the
      * character it starts with: what follows the repeat is read against
-     * that character, not the one a run ends with.
+     * that character, not the one a run ends with. The groups of the body
+     * are left in place, to be read.
      */
     #[Test]
     #[DataProvider('provideRepeatedGroupsWhoseRunsMatchOneWay')]
@@ -136,7 +137,7 @@ final class PossessiveRepeatedGroupTest extends TestCase
     {
         $this->assertSame(self::matchedOnEverySubject($pattern), self::matchedOnEverySubject($optimized), \sprintf('Oracle: %s and %s differ.', $pattern, $optimized));
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize($pattern, new OptimizerOptions(possessive: true, simplify: false));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame([Rewriter::POSSESSIVE], $result->changes);

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
 use PHPRegex\Linter\Config\TargetConstraint;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -168,7 +169,7 @@ final class TargetMarkersTest extends TestCase
         yield 'blanks, then a word' => ['text' => 'php>=8.4'.$blanks.'x', 'php' => null, 'pcre' => null];
         yield 'blanks, then a second constraint' => ['text' => 'php>=8.4'.$blanks.'pcre>=10.43', 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
         yield 'blanks, then an upper bound' => ['text' => 'php>=8.4'.$blanks.'<8.6 || >=9.0', 'php' => [[80400, 80600], [90000, null]], 'pcre' => null];
-        yield 'many versions' => ['text' => 'php'.str_repeat('>=8.4 || ', 7000).'>=8.4', 'php' => array_fill(0, 7001, [80400, null]), 'pcre' => null];
+        yield 'many versions' => ['text' => 'php>=8.6 || '.str_repeat('8.4.* || ', 7000).'<8.3', 'php' => [[0, 80300], [80400, 80500], [80600, null]], 'pcre' => null];
     }
 
     /**
@@ -274,9 +275,10 @@ final class TargetMarkersTest extends TestCase
             [['@regex-target', 3, 7, 9, 'php>=8.3', 4], ['@regex-target-next-line', 4, 7, 7, 'php<8.5', 4]],
             array_map(static fn (TargetMarker $marker): array => [$marker->marker, $marker->line, $marker->fromLine, $marker->toLine, $marker->text, $marker->column], TargetMarkers::read($content)),
         );
-        $this->assertSame('>=8.3 <8.5', TargetMarker::constraintAt(TargetMarkers::read($content), 7)?->phpConstraint());
-        $this->assertSame('>=8.3', TargetMarker::constraintAt(TargetMarkers::read($content), 8)?->phpConstraint());
-        $this->assertNull(TargetMarker::constraintAt(TargetMarkers::read($content), 10));
+        $kept = ConstraintsByLine::of(TargetMarkers::read($content));
+        $this->assertSame('>=8.3 <8.5', $kept->at(7)?->phpConstraint());
+        $this->assertSame('>=8.3', $kept->at(8)?->phpConstraint());
+        $this->assertNull($kept->at(10));
     }
 
     /**

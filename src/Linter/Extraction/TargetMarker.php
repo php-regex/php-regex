@@ -46,27 +46,4 @@ final class TargetMarker
         public readonly int $offset,
         public readonly int $column = 1,
     ) {}
-
-    public function covers(int $line): bool
-    {
-        return $line >= $this->fromLine && $line <= $this->toLine;
-    }
-
-    /**
-     * The constraint of the markers that cover a line, all of them at once;
-     * null when none that names a constraint covers it.
-     *
-     * @param list<self> $markers
-     */
-    public static function constraintAt(array $markers, int $line): ?TargetConstraint
-    {
-        $constraint = null;
-        foreach ($markers as $marker) {
-            if (null !== $marker->constraint && $marker->covers($line)) {
-                $constraint = $constraint?->intersect($marker->constraint) ?? $marker->constraint;
-            }
-        }
-
-        return $constraint;
-    }
 }

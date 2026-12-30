@@ -266,7 +266,7 @@ final class PossessiveReadsPastTheGroupTest extends TestCase
         // The repeated group that ends the pattern stays greedy: the check
         // of the result proves no possessive group, and would take the
         // other possessive with it.
-        yield 'a repeated group ending the pattern' => ['pattern' => '/[ab]{2,}(?:c{2}c*)*/', 'expected' => '/[ab]{2,}+(?:c{2}c*)*/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'a repeated group ending the pattern' => ['pattern' => '/[ab]{2,}(?:c{2}c*)*/', 'expected' => '/[ab]{2,}+(?:c{2,})*/', 'changes' => [Rewriter::RUN_COUNTED, Rewriter::POSSESSIVE]];
     }
 
     private static function rewrite(string $pattern): string

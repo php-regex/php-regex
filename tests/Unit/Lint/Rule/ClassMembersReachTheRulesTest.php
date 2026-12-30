@@ -122,6 +122,7 @@ final class ClassMembersReachTheRulesTest extends TestCase
         yield 'a property of one letter' => ['class' => '[\pL\P{L}]'];
         yield 'a property in the other case' => ['class' => '[\p{l}\P{L}]'];
         yield 'a property, its name spaced out' => ['class' => '[\p{ L }\p{^ l}]'];
+        yield 'a property, its name written with a hyphen and an underscore' => ['class' => '[\p{L-}\p{^_l}]'];
         yield 'a property beside white space and the rest' => ['class' => '[\s\S\p{L}]'];
         yield 'a shorthand beside a property and the rest' => ['class' => '[\w\p{L}\P{L}]'];
         yield 'a property beside every byte' => ['class' => '[\x00-\xFF\p{L}]'];

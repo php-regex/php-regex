@@ -55,6 +55,7 @@ use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
  * Modernizes legacy or messy regular expressions into clean, concise PCRE2-compliant patterns.
@@ -187,10 +188,12 @@ final class Modernizer extends AbstractNodeVisitor
         // pattern is left as written. So is one under a ")" delimiter: its
         // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
         // spelled "\b(?=\w)" would end the pattern. So is one with word edges
-        // under "=" or "?", which "\b(*pla:\w)" spells from PCRE2 10.33.
+        // under "=" or "?", which "\b(*pla:\w)" spells from PCRE2 10.33, and
+        // under an option that keeps "\w" to ASCII: "/(?aW)é[[:>:]]/u" finds
+        // "é" in "éa", where "/(?aW)é\b(?<=\w)/u" finds nothing.
         if (')' === $node->delimiter
-            || (\in_array($node->delimiter, ['=', '?'], true) && true !== $this->target?->supports(PcreFeature::AlphabeticAssertionNames)
-                && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
+            || (null !== WordEdge::sourceOf($node) && (RewriteHazards::keepsWordsToAscii($node)
+                || (\in_array($node->delimiter, ['=', '?'], true) && true !== $this->target?->supports(PcreFeature::AlphabeticAssertionNames))))
             || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
             || AssertedFirstCharacter::startShows($node)

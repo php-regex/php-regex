@@ -14,14 +14,17 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
+use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
  * What every part of Rewriter shares about the pattern it rewrites.
  *
- * Rewriter walks the tree; ClassRewrites, RepeatRewrites,
+ * Rewriter walks the tree; ClassRewrites, MemberRewrites, RepeatRewrites,
  * AlternationRewrites, PossessiveRewrites and FlagRewrites each rewrite a
  * family of constructs for it. The modes the flags of the pattern set are
  * kept here, read again from each pattern visited whole, with the kinds of
@@ -37,6 +40,12 @@ final class RewriteState
      * Whether a character is a UTF-8 sequence: "u".
      */
     public bool $unicodeMode = false;
+
+    /**
+     * Whether it is one with "u" or by the option the pattern opens with,
+     * "(*UTF)".
+     */
+    public bool $utf = false;
 
     /**
      * Whether "\d", "\s" and "\w" read Unicode properties: "/u", or
@@ -74,6 +83,14 @@ final class RewriteState
     private ?PatternPrinter $printer = null;
 
     /**
+     * The pattern visited, and the printer opened on it once a rewrite asks
+     * how a node is written there.
+     */
+    private ?RegexNode $pattern = null;
+
+    private ?PatternPrinter $writer = null;
+
+    /**
      * Reads the modes of a pattern about to be rewritten, and forgets the
      * rewrites made on the one before.
      *
@@ -82,7 +99,10 @@ final class RewriteState
     public function start(RegexNode $node, bool $inlineFlags): void
     {
         $this->flags = $node->flags;
+        $this->pattern = $node;
+        $this->writer = null;
         $this->unicodeMode = str_contains($node->flags, 'u');
+        $this->utf = $this->unicodeMode || StartOptions::turnUtfOn($node->source ?? '');
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->charSets = null;
         $this->lazyByDefault = str_contains($node->flags, 'U');
@@ -118,7 +138,34 @@ final class RewriteState
     }
 
     /**
-     * The node as the pattern writes it, to tell two nodes apart.
+     * Whether the pattern visited writes the group as "[[:<:]]" or
+     * "[[:>:]]", which hold no brackets.
+     */
+    public function isWordEdge(GroupNode $node): bool
+    {
+        return WordEdge::isGroup($node, $this->pattern?->source);
+    }
+
+    /**
+     * The node as the rewrite writes it into the pattern visited: under its
+     * delimiter and its modifiers, a part of the pattern in the author's
+     * spelling or a shorter one.
+     */
+    public function written(NodeInterface $node): string
+    {
+        if (null === $this->writer) {
+            $this->writer = PatternPrinter::shortened();
+            if (null !== $this->pattern) {
+                $this->writer->open($this->pattern);
+            }
+        }
+
+        return $this->writer->part($node);
+    }
+
+    /**
+     * The node in a spelling that depends on it alone, to tell two nodes
+     * apart.
      */
     public function spelling(NodeInterface $node): string
     {

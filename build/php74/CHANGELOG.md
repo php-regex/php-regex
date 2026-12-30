@@ -14,6 +14,19 @@ CHANGELOG
    for a target of PHP 8, which does not compile it.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `PatternPrinter::shortened()` prints a pattern in its author's spelling
+   without the backslashes and the escapes a character needs none of, where
+   that is shorter: what the optimizer writes. `open()` stands a printer at
+   the start of a pattern and `part()` prints one node of it, or one written
+   in its place, under its delimiter and its modifiers.
+ * `PatternPrinter::asWritten()` gives a backslash to a closing bracket, a
+   hyphen or a caret that a rewritten class no longer holds where it could be
+   written bare: with their members swapped, `[]a]` was printed `[a]]` and
+   `[a^]` was printed `[^a]`, two other patterns, and are now `[a\]]` and
+   `[\^a]`.
+ * `PatternPrinter` keeps the backslash of the first of two dots, colons or
+   equal signs a class begins and ends with: `[\.a\.]` was printed `[.a.]`,
+   which PCRE2 refuses as a POSIX element.
  * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
    running PHP's PCRE2 unless one is given: on PCRE2 10.44,
    `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
@@ -126,7 +139,9 @@ CHANGELOG
    10.50 takes every character below U+0100 for some classes that write
    none, as `[\x{100}\x{3F4}-\x{520}]`: such a class is not known when the
    running PCRE2 is 10.44 or older, and an extended class is read as the JIT
-   reads it.
+   reads it. `LanguageSolver` refuses a pattern that holds such a class of
+   characters alone: where a match may open with it, PCRE2 may refuse what
+   the interpreter would take.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
@@ -291,20 +306,30 @@ CHANGELOG
  * `PcreFeature::NegatedAsciiClassHeldBesideAMember` (10.45): under UTF a
    negated type or POSIX class kept to ASCII holds what it does alone beside
    another member, and `/(?aS)[\Sk]/iu` matches `Ā`, which 10.44 left out.
- * `PcreFeature::CaselessClassMayTakeEveryByte` (10.45): the interpreter takes
-   every character below U+0100, or none, for some caseless classes that write
-   no such character, and `/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u` matches
-   `xb`.
+ * `PcreFeature::WideClassMayTakeEveryByte` (10.45): the interpreter takes
+   every character below U+0100, or none, for a class that writes no such
+   character and whose characters, other cases included, stand in six places
+   or more, the first of them opening at U+0100 and holding U+0101:
+   `/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu` matches `xb`. It is read right
+   beside `\h`, `\v` or `\p{Any}`; where a match may open with the class,
+   what PCRE2 looks for first may hide it.
+ * The characters a run of items that may match nothing opens with are read in
+   a time in line with its length: `/a?c?e?…/u` of 20,000 optional characters took 49 s.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it
    found nothing in it.
+ * `PcreFeature::JitReadsAllButALetterOfThreeCases` (10.40): `/[^s]b/iu` finds
+   `一b`, where the JIT up to 10.39 took no character of three or four bytes
+   for `[^s]`, `[^µ]` or `[^σ]`.
  * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
    enters a non-atomic lookbehind again with another length as the
    interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44
    matched it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
+ * `PcreFeature::AnyAddsNothingBesideAProperty` (10.45): without UTF,
+   `[\p{L}\p{Any}]` does not match `1`, as it did up to 10.44.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
    possessive or atomic repeat of the dot under s or of `\p{Any}` with no
    upper bound to the end of the subject in one step (a bounded one stops at

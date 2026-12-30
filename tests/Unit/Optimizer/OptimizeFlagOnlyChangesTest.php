@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Optimizer;
 
+use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -24,9 +25,31 @@ final class OptimizeFlagOnlyChangesTest extends TestCase
     #[DataProvider('provideFlagOnlyOptimizations')]
     public function test_flag_only_optimizations_preserve_pattern_body(string $pattern, string $expectedOptimized): void
     {
-        $optimized = Regex::create()->optimize($pattern)->optimized;
+        foreach (['<HTML a lang="fr" dir="rtl" style="x">', "<html lang='f\nr' dir=' rtl ' style='x'>", '<p lang=a>'] as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE), preg_match($expectedOptimized, $subject, $kept, \PREG_OFFSET_CAPTURE));
+            $this->assertSame($matches, $kept);
+        }
+
+        $optimized = Regex::create()->optimize($pattern, new OptimizerOptions(simplify: false))->optimized;
 
         $this->assertSame($expectedOptimized, $optimized);
+    }
+
+    /**
+     * With the simplifications, a pattern that loses a flag loses the
+     * backslashes that say nothing with it.
+     */
+    #[Test]
+    #[DataProvider('provideFlagOnlyOptimizations')]
+    public function test_a_flag_that_goes_takes_the_idle_backslashes_with_it(string $pattern, string $expectedOptimized): void
+    {
+        $shorter = str_replace('\\"', '"', $expectedOptimized);
+        foreach (['<HTML a lang="fr" dir="rtl" style="x">', "<html lang='f\nr' dir=' rtl ' style='x'>", '<p lang=a>'] as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE), preg_match($shorter, $subject, $kept, \PREG_OFFSET_CAPTURE));
+            $this->assertSame($matches, $kept);
+        }
+
+        $this->assertSame($shorter, Regex::create()->optimize($pattern)->optimized);
     }
 
     public static function provideFlagOnlyOptimizations(): \Generator

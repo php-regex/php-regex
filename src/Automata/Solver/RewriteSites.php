@@ -60,7 +60,7 @@ final class RewriteSites
      */
     private ?array $lookbehindBodies = null;
 
-    private function __construct(private readonly bool $aligned) {}
+    private function __construct(private readonly bool $aligned, private readonly Shapes $shapes) {}
 
     /**
      * The pairs of parts that differ, each with whether it lies inside a
@@ -72,46 +72,21 @@ final class RewriteSites
      * both keep, in order: "-----.*-----" and "-{5}.*-{5}" then differ in
      * two places, each "-----" against its "-{5}", rather than in one.
      *
+     * @param Shapes $shapes the numbers of the shapes the caller has read, where it asks about the same forms again
+     *
      * @return list<array{Hir, Hir, bool, bool}>
      */
-    public static function between(Hir $left, Hir $right, bool $aligned = false): array
+    public static function between(Hir $left, Hir $right, bool $aligned = false, Shapes $shapes = new Shapes()): array
     {
-        $sites = new self($aligned);
+        $sites = new self($aligned, $shapes);
         $sites->compare($left, $right);
 
         return $sites->sites;
     }
 
-    /**
-     * A value with the positions of every node in it left out.
-     */
-    public static function shape(mixed $value): mixed
-    {
-        if (\is_array($value)) {
-            return array_map(self::shape(...), $value);
-        }
-
-        if ($value instanceof \UnitEnum) {
-            return $value::class.'::'.$value->name;
-        }
-
-        if (!\is_object($value)) {
-            return $value;
-        }
-
-        $shape = ['' => $value::class];
-        foreach ((array) $value as $property => $field) {
-            if ('startPosition' !== $property && 'endPosition' !== $property) {
-                $shape[$property] = self::shape($field);
-            }
-        }
-
-        return $shape;
-    }
-
     private function compare(Hir $left, Hir $right): void
     {
-        if (self::shape($left) === self::shape($right)) {
+        if ($this->alike($left, $right)) {
             return;
         }
 
@@ -121,7 +96,7 @@ final class RewriteSites
             return;
         }
 
-        $pairs = self::childPairs($left, $right);
+        $pairs = $this->childPairs($left, $right);
         if (null === $pairs) {
             $this->site($left, $right);
 
@@ -163,12 +138,12 @@ final class RewriteSites
     {
         $first = 0;
         $shortest = min(\count($left), \count($right));
-        while ($first < $shortest && self::shape($left[$first]) === self::shape($right[$first])) {
+        while ($first < $shortest && $this->alike($left[$first], $right[$first])) {
             $first++;
         }
 
         $last = 0;
-        while ($last < $shortest - $first && self::shape($left[\count($left) - 1 - $last]) === self::shape($right[\count($right) - 1 - $last])) {
+        while ($last < $shortest - $first && $this->alike($left[\count($left) - 1 - $last], $right[\count($right) - 1 - $last])) {
             $last++;
         }
 
@@ -213,14 +188,14 @@ final class RewriteSites
     private function runsBetweenKeptParts(array $left, array $right): array
     {
         [$leftCount, $rightCount] = [\count($left), \count($right)];
-        // Check before shaping or allocating, using division to avoid overflow.
+        // Check before allocating, using division to avoid overflow.
         if ($leftCount + 1 > intdiv($this->alignmentCellsRemaining, $rightCount + 1)) {
             throw new ComplexityException(\sprintf('Rewrite alignment cell budget exceeded (%d).', self::MAX_ALIGNMENT_CELLS), diagnostic: ['phase' => 'rewrite alignment', 'limit' => self::MAX_ALIGNMENT_CELLS]);
         }
         $this->alignmentCellsRemaining -= ($leftCount + 1) * ($rightCount + 1);
 
-        $leftShapes = array_map(static fn (Hir $part): string => serialize(self::shape($part)), $left);
-        $rightShapes = array_map(static fn (Hir $part): string => serialize(self::shape($part)), $right);
+        $leftShapes = array_map($this->shapes->number(...), $left);
+        $rightShapes = array_map($this->shapes->number(...), $right);
 
         // $kept[$i][$j]: how many parts the runs from $i and $j keep alike.
         $kept = array_fill(0, $leftCount + 1, array_fill(0, $rightCount + 1, 0));
@@ -258,10 +233,10 @@ final class RewriteSites
      *
      * @return list<array{Hir, Hir}>|null
      */
-    private static function childPairs(Hir $left, Hir $right): ?array
+    private function childPairs(Hir $left, Hir $right): ?array
     {
         if ($left instanceof AlternationHir && $right instanceof AlternationHir && \count($left->branches) !== \count($right->branches)) {
-            return self::withoutLaterCopies($left->branches, $right->branches);
+            return $this->withoutLaterCopies($left->branches, $right->branches);
         }
 
         $same = match (true) {
@@ -292,17 +267,17 @@ final class RewriteSites
      *
      * @return list<array{Hir, Hir}>|null
      */
-    private static function withoutLaterCopies(array $left, array $right): ?array
+    private function withoutLaterCopies(array $left, array $right): ?array
     {
         $pairs = [];
         $seen = [];
         $next = 0;
         foreach ($left as $branch) {
-            $shape = serialize(self::shape($branch));
+            $shape = $this->shapes->number($branch);
             $copy = isset($seen[$shape]);
             $seen[$shape] = true;
             $kept = $right[$next] ?? null;
-            if ($copy && (null === $kept || self::shape($kept) !== self::shape($branch))) {
+            if ($copy && (null === $kept || $this->shapes->number($kept) !== $shape)) {
                 continue;
             }
 
@@ -327,6 +302,11 @@ final class RewriteSites
             1 => $parts[0],
             default => new ConcatHir($parts),
         };
+    }
+
+    private function alike(Hir $left, Hir $right): bool
+    {
+        return $this->shapes->number($left) === $this->shapes->number($right);
     }
 
     private function site(Hir $left, Hir $right): void

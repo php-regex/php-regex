@@ -18,6 +18,7 @@ use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\Properties;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Tests\Benchmark\Support\PeakMemory;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -30,6 +31,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class HirPropertiesTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
 
     /**
@@ -118,6 +120,78 @@ final class HirPropertiesTest extends TestCase
 
         $this->assertSame([[0x61, 0x63]], $properties->first?->ranges);
         $this->assertSame([[0x78, 0x79]], $properties->last?->ranges);
+    }
+
+    /**
+     * The first characters of thousands of branches are read once for all of
+     * them, and not again for each branch after it.
+     */
+    #[Test]
+    public function test_the_first_set_of_thousands_of_branches(): void
+    {
+        $branches = static fn (int $size): string => implode('|', array_map(static fn (int $at): string => \sprintf('\x{%X}', 0x4E00 + 2 * $at), range(0, $size - 1)));
+        $this->assertSame(1, preg_match('/'.$branches(64).'/u', "\u{4E7E}"));
+        $this->assertSame(0, preg_match('/'.$branches(64).'/u', "\u{4E7D}"));
+
+        $first = $this->properties('/'.$branches(64).'/u')->first;
+        $this->assertInstanceOf(CharSet::class, $first);
+        $this->assertCount(64, $first->ranges);
+
+        $tree = Regex::create(['cache' => null])->parse('/'.$branches(8192).'/u');
+        $this->assertLinearTime(static function () use ($tree): void {
+            (new HirTranslator())->translate($tree);
+        }, 2048, 'First characters of branches');
+    }
+
+    /**
+     * Nor are the first characters of items that may be missing read again
+     * for each item after them.
+     */
+    #[Test]
+    public function test_the_first_set_of_thousands_of_items_that_may_be_missing(): void
+    {
+        $items = static fn (int $size): string => '/'.implode('', array_map(static fn (int $at): string => \sprintf('\x{%X}?', 0x20000 + 2 * $at), range(0, $size - 1))).'b/u';
+        $this->assertSame([1, 0], [preg_match($items(64), "\u{2007E}b"), preg_match($items(64), "\u{2007E}")]);
+
+        $first = $this->properties($items(64))->first;
+        $this->assertInstanceOf(CharSet::class, $first);
+        $this->assertCount(65, $first->ranges);
+
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 1_000_000])->parse($items(4 * 5000));
+        $this->assertLinearTime(static function () use ($tree): void {
+            (new HirTranslator())->translate($tree);
+        }, 5000, 'First characters of items that may be missing');
+    }
+
+    /**
+     * Nor are the characters of all the branches kept side by side: under
+     * "u" each "\w" holds hundreds of ranges, the same ones.
+     */
+    #[Test]
+    public function test_the_first_set_of_branches_that_share_most_characters(): void
+    {
+        $branches = static fn (int $size): string => implode('|', array_map(static fn (int $at): string => \sprintf('[\w\x{%X}]', 0x2190 + 2 * $at), range(0, $size - 1)));
+        $this->assertSame([1, 1, 0], [preg_match('/^(?:'.$branches(3).')$/u', 'é'), preg_match('/^(?:'.$branches(3).')$/u', "\u{2194}"), preg_match('/^(?:'.$branches(3).')$/u', "\u{2193}")]);
+
+        $peaks = [];
+        foreach ([64, 256] as $size) {
+            $tree = Regex::create(['cache' => null])->parse('/'.$branches($size).'/u');
+            $read = static fn () => (new HirTranslator())->translate($tree);
+            $first = $read()->properties->first;
+            $this->assertInstanceOf(CharSet::class, $first);
+            $this->assertCount(\count($this->properties('/\w/u')->first->ranges ?? []) + $size, $first->ranges);
+
+            gc_collect_cycles();
+            PeakMemory::reset();
+            $before = memory_get_usage();
+            $hir = $read();
+            $peaks[$size] = memory_get_peak_usage() - max($before, memory_get_usage());
+            unset($hir);
+        }
+
+        $this->requiresPhp('8.2', 'The peak memory of a read', 'has no memory_reset_peak_usage()');
+        // The sets of the branches themselves are in what the tree takes.
+        $this->assertLessThan(1024 * 1024, $peaks[256], \sprintf('%d bytes for 64 branches, %d for 256.', $peaks[64], $peaks[256]));
     }
 
     #[Test]

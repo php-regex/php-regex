@@ -65,9 +65,9 @@ final class ConcatenationBeforeAPossessiveGroupTest extends TestCase
         yield 'an optional letter in a group before the possessive group' => ['pattern' => '/(?:[ab]{2,}a?)(?:b){0,2}+a/', 'rewrite' => '/(?:[ab]{2,})(?:b){0,2}+a/', 'subject' => 'aaa', 'offsets' => []];
         yield 'an optional letter in a capturing group before the possessive group' => ['pattern' => '/([ab]{2,}a?)(?:b){0,2}+a/', 'rewrite' => '/([ab]{2,})(?:b){0,2}+a/', 'subject' => 'aaa', 'offsets' => []];
         yield 'an optional group of a letter after a run made possessive' => ['pattern' => '/[ab]{2,}(?:a)?(?:c){0,2}+a/', 'rewrite' => '/[ab]{2,}(?:c){0,2}+a/', 'subject' => 'aaa', 'offsets' => []];
-        // The JIT of 10.35 to 10.40 may misread a repeat before a choice, and
-        // that of 10.45 to 10.47 a character counted from none beside one,
-        // what "(?:c){0,2}+" may be written as.
+        // The JIT of 10.35 to 10.40 may misread a run that starts at several
+        // places, as in "/-?\w+a/", and that of 10.45 to 10.47 a class counted
+        // from none beside a choice, which "(?:c){0,2}+" is counted as.
         yield 'runs after the group, still read' => ['pattern' => '/[ab]{2,}(?:a)?(?:c){0,2}+ax+x?/', 'rewrite' => '/[ab]{2,}(?:c){0,2}+ax+x?/', 'subject' => 'aaax', 'offsets' => [28], 'silentOn' => ['10.39', '10.40', '10.46', '10.47']];
     }
 }

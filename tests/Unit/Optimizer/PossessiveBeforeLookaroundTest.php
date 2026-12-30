@@ -96,7 +96,7 @@ final class PossessiveBeforeLookaroundTest extends TestCase
         yield 'a lookahead, then what it reads' => ['pattern' => '/x+(?=a)[ab]/', 'optimized' => '/x++(?=a)[ab]/'];
         yield 'two lookaheads' => ['pattern' => '/a+(?=b)(?=[bc])/', 'optimized' => '/a++(?=b)(?=[bc])/'];
         yield 'a lookahead in a lookahead' => ['pattern' => '/a+(?=(?=b)b)/', 'optimized' => '/a++(?=(?=b)b)/'];
-        yield 'a non-atomic lookahead on another character' => ['pattern' => '/a+(*napla:b)/', 'optimized' => '/a++(?*b)/'];
+        yield 'a non-atomic lookahead on another character' => ['pattern' => '/a+(*napla:b)/', 'optimized' => '/a++(*napla:b)/'];
         yield 'a negative lookahead, then another character' => ['pattern' => '/a+(?!b)c/', 'optimized' => '/a++(?!b)c/'];
         yield 'a lookbehind, then another character' => ['pattern' => '/[ab]+(?<=a)c/', 'optimized' => '/[ab]++(?<=a)c/'];
         yield 'a negative lookbehind, then another character' => ['pattern' => '/a+(?<!aa)b/', 'optimized' => '/a++(?<!aa)b/'];
@@ -235,7 +235,7 @@ final class PossessiveBeforeLookaroundTest extends TestCase
         yield 'a negative lookahead on the class it repeats' => ['pattern' => '/[a-z.-]*(?![a-z.])/', 'optimized' => '/[a-z.-]*(?![a-z.])/'];
         yield 'a negative lookahead on another letter' => ['pattern' => '/[a-z.-]*(?!b)/', 'optimized' => '/[a-z.-]*(?!b)/'];
         yield 'a negative lookbehind' => ['pattern' => '/[a-z.-]*(?<!b)/', 'optimized' => '/[a-z.-]*(?<!b)/'];
-        yield 'a lookahead in a group' => ['pattern' => '/[a-z.-]*(?:(?!b))/', 'optimized' => '/[a-z.-]*(?:(?!b))/'];
+        yield 'a lookahead in a group' => ['pattern' => '/[a-z.-]*(?:(?!b))/', 'optimized' => '/[a-z.-]*(?!b)/'];
         yield 'a lookahead that left the other rewrites undone' => ['pattern' => '/x\s+(?!y)/s', 'optimized' => '/x\s+(?!y)/'];
         // The repeat that ends the pattern, which no lookaround follows, is made possessive.
         yield 'a lookahead at the end of a loop body' => ['pattern' => '/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', 'optimized' => '/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]++$/'];

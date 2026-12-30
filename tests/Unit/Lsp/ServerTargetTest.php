@@ -466,19 +466,57 @@ final class ServerTargetTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $initializeParams
+     * The rewrite the editor offers is made for the versions a marker over
+     * the call keeps, as its diagnostics are: up to PCRE2 10.42 the JIT may
+     * misread a run made in an atomic group, and PHP 8.2 bundles 10.40.
      */
-    private function serve(array $initializeParams, int $extraDocuments = 0, ?Regex $regex = null, bool $hover = false, ?string $pattern = null): void
+    #[Test]
+    public function test_the_rewrite_offered_is_made_for_the_versions_a_marker_keeps(): void
+    {
+        [$pattern, $shorter] = ['/^(?>(?:a|b)+c|)b/', '/^(?>[ab]+c|)b/'];
+        foreach (['abacb' => 1, 'abac' => 0, 'b' => 1, '' => 0] as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], $subject);
+        }
+
+        // The engine of the server speaks for its own PHP: linked with an
+        // older PCRE2, it takes the rewrite from the versions kept.
+        $this->requiresBundledPcre2Within(80400, 80500, __FUNCTION__);
+
+        file_put_contents($this->root.'/composer.json', '{"require": {"php": ">=8.2 <8.6"}}');
+        $offered = [];
+        foreach (['', '// @regex-target php>=8.4', '// @regex-target php<8.4'] as $marker) {
+            ftruncate($this->output, 0);
+            $this->serve(['rootUri' => $this->rootUri()], pattern: $pattern, marker: $marker);
+            $answer = (string) json_encode($this->response(3)['result'] ?? null, \JSON_UNESCAPED_SLASHES);
+            $offered[$marker] = str_contains($answer, 'Apply regex optimization') ? str_contains($answer, $shorter) : null;
+        }
+
+        $this->assertSame(['' => null, '// @regex-target php>=8.4' => true, '// @regex-target php<8.4' => null], $offered);
+    }
+
+    /**
+     * @param array<string, mixed> $initializeParams
+     * @param string|null          $marker           a comment after the call, whose code actions are then asked for
+     */
+    private function serve(array $initializeParams, int $extraDocuments = 0, ?Regex $regex = null, bool $hover = false, ?string $pattern = null, ?string $marker = null): void
     {
         $messages = [
             ['id' => 1, 'method' => 'initialize', 'params' => $initializeParams],
             ['method' => 'initialized', 'params' => []],
-            $this->didOpen(self::DOCUMENT_URI, $pattern),
+            $this->didOpen(self::DOCUMENT_URI, $pattern, (string) $marker),
         ];
         if ($hover) {
             $messages[] = ['id' => 2, 'method' => 'textDocument/hover', 'params' => [
                 'textDocument' => ['uri' => self::DOCUMENT_URI],
                 'position' => ['line' => 2, 'character' => 13],
+            ]];
+        }
+        if (null !== $marker) {
+            $position = ['line' => 2, 'character' => 13];
+            $messages[] = ['id' => 3, 'method' => 'textDocument/codeAction', 'params' => [
+                'textDocument' => ['uri' => self::DOCUMENT_URI],
+                'range' => ['start' => $position, 'end' => $position],
+                'context' => ['diagnostics' => []],
             ]];
         }
         for ($i = 1; $i <= $extraDocuments; $i++) {
@@ -504,13 +542,13 @@ final class ServerTargetTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function didOpen(string $uri, ?string $pattern = null): array
+    private function didOpen(string $uri, ?string $pattern = null, string $marker = ''): array
     {
         return ['method' => 'textDocument/didOpen', 'params' => ['textDocument' => [
             'uri' => $uri,
             'languageId' => 'php',
             'version' => 1,
-            'text' => "<?php\n\npreg_match('".($pattern ?? self::NEWER_ENGINE_ONLY)."', \$subject);\n",
+            'text' => "<?php\n\npreg_match('".($pattern ?? self::NEWER_ENGINE_ONLY)."', \$subject); ".$marker."\n",
         ]]];
     }
 

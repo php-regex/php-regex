@@ -43,6 +43,16 @@ CHANGELOG
    the library's in two cases, even where PHP runs the library's: a function
    under no condition, and a class in a file of its own name. A document opened
    from `vendor/` stays a library's, its constants too.
+ * "Apply regex optimization" is not offered for a rewrite that only drops a
+   flag nothing in the pattern reads or a backslash no one needs, as the
+   `m` of `/a+(?:b)?+a/m`: both go along with another rewrite.
+ * "Apply regex optimization" is offered where every version of the range the
+   project is judged for reads the rewrite as the pattern, as `regex lint`
+   suggests it: under a guard on `PHP_VERSION_ID` or a `@regex-target` marker,
+   every version they keep, the lowest of them making the rewrite. A pattern
+   no rewrite can be looked for in keeps its other actions: the request was
+   answered with an error. The package now requires
+   `php-regex/regex-optimizer`, which the linter already brought along.
  * A rewrite of a constant's literal takes into account the calls of the
    other open documents that read it: with `'/^[0-9]+$/'` read by
    `preg_match(self::RE)` in one file and by

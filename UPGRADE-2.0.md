@@ -1165,9 +1165,11 @@ Without `u`, `\w` follows the `LC_CTYPE` locale once a program calls
 matches every letter. A test that expected `/\w+/` from
 `optimize('/[a-zA-Z0-9_]+/')` expects `/[a-zA-Z0-9_]+/` now; write `\w`
 yourself where the program runs under the C locale.
-`canonicalize_char_classes` keeps a class whose members would only move as it
-is written, and still merges the others: `[cbaa]` becomes `[a-c]`. `[0-9]` no longer becomes `\d` under
-`(*UCP)`, as under `u`.
+`canonicalize_char_classes` keeps a class as it is written where its members
+would only move, where sorted it would be longer, or as long with a range
+between punctuation marks it did not have, `[>=<]` being `[<->]`, and where it
+holds a range that looks like a slip, `[A-z]`; it still merges the others:
+`[cbaa]` becomes `[a-c]`. `[0-9]` no longer becomes `\d` under `(*UCP)`, as under `u`.
 
 `verify_with_automata` is on by default, as it is for the lint: `optimize()`
 returns a rewrite only once the automata prove it writes the same `$matches`,
@@ -1175,6 +1177,13 @@ and the pattern as written when they disprove it or cannot prove it within
 their budget. It costs time, about two and a half times as long on average.
 Pass `new OptimizerOptions(verifyWithAutomata: false)`
 to take the rewriter's output unproven, as 1.x did.
+
+`simplify`, new and on by default, takes out what says nothing in a pattern:
+`[\s\t]` becomes `\s`, `/^\d+$/i` loses its `i`, `\%` becomes `%`, `\d\d*`
+becomes `\d+`, `a(?:\d+)b` becomes `a\d+b` and `(?:\+|-)` becomes `[+-]`. A test that pins what `optimize()` gives may expect a shorter
+pattern; `new OptimizerOptions(simplify: false)` leaves these as written, but for
+the backslashes of a pattern another rewrite changes: `/\%a{1}/` is `/%a/`
+either way.
 
 #### `ValidationResult::$error` is the message alone
 

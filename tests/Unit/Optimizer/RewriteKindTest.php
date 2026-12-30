@@ -49,7 +49,7 @@ final class RewriteKindTest extends TestCase
             $named[] = $kind->message();
         }
 
-        $this->assertCount(15, RewriteKind::cases());
+        $this->assertCount(17, RewriteKind::cases());
         $this->assertSame(array_values(array_filter($constants, is_string(...))), $named, 'Every rewrite has its kind, in the order the rewriter lists them.');
     }
 
@@ -95,6 +95,7 @@ final class RewriteKindTest extends TestCase
         // The possessive step refused beside the lookahead, the rewrite is
         // made again without it, and the flag dropped is proven.
         yield 'a rewrite made again without the possessive step' => ['pattern' => '/\d+x(?!y)/s', 'options' => [], 'optimized' => '/\d+x(?!y)/', 'kinds' => [RewriteKind::UnusedFlag], 'proven' => true, 'subject' => '12xz'];
+        yield 'a member the others hold, then the class it leaves' => ['pattern' => '/a[\s\t]/', 'options' => [], 'optimized' => '/a\s/', 'kinds' => [RewriteKind::CoveredMember, RewriteKind::ClassOfOne], 'proven' => true, 'subject' => "a\t"];
         yield 'a pattern left as written' => ['pattern' => '/\d+/', 'options' => [], 'optimized' => '/\d+/', 'kinds' => [], 'proven' => false, 'subject' => 'ab12'];
         yield 'a pattern the engine refuses' => ['pattern' => '/[0-9]{2,1}/', 'options' => [], 'optimized' => '/[0-9]{2,1}/', 'kinds' => [], 'proven' => false, 'subject' => '12'];
     }

@@ -153,6 +153,11 @@ enum PcreFeature
     case RepeatedCasePairSoughtInEitherCase;
 
     /**
+     * The JIT reads a class of all but one letter of three cases right: "/[^s]b/iu" finds "一b", where up to 10.39 "[^s]", "[^µ]" and "[^σ]" took no character of three or four bytes. "[^sS]" was read right.
+     */
+    case JitReadsAllButALetterOfThreeCases;
+
+    /**
      * "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text.
      */
     case OpenAndPaddedRepeatCounts;
@@ -360,14 +365,19 @@ enum PcreFeature
     case NegatedAsciiClassHeldBesideAMember;
 
     /**
-     * The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
+     * The interpreter takes every character below U+0100, or none, for a class that writes no such character and whose characters, other cases included, stand in six places or more, the first of them opening at U+0100 and holding U+0101: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Read right beside "\h", "\v" or "\p{Any}"; where a match may open with the class, what PCRE2 looks for first may hide it. Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
      */
-    case CaselessClassMayTakeEveryByte;
+    case WideClassMayTakeEveryByte;
 
     /**
      * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
      */
     case UnicodeSixteenTables;
+
+    /**
+     * Without UTF, "\p{Any}" adds nothing to a class of properties alone: "[\p{L}\p{Any}]" does not match "1", as it did up to 10.44, where "[\p{L}a\p{Any}]" still does.
+     */
+    case AnyAddsNothingBesideAProperty;
 
     /**
      * The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits.
@@ -569,7 +579,8 @@ enum PcreFeature
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
             self::LoosePropertyNames,
-            self::RepeatedCasePairSoughtInEitherCase => '10.40',
+            self::RepeatedCasePairSoughtInEitherCase,
+            self::JitReadsAllButALetterOfThreeCases => '10.40',
             self::JitTriesARepeatPastAShortRun => '10.41',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,
@@ -608,8 +619,9 @@ enum PcreFeature
             self::AssertedFirstCharacterCheckedAgainstRequired,
             self::StudyReadsClassOfNoCharacterPastAscii,
             self::NegatedAsciiClassHeldBesideAMember,
-            self::CaselessClassMayTakeEveryByte,
+            self::WideClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
+            self::AnyAddsNothingBesideAProperty,
             self::JitCompilesCutVerbsInNonAtomicAssertions,
             self::JitKeepsACountPastItsAlternative => '10.45',
             self::LookbehindBranchReadAfterOneOfOneLength => '10.46',

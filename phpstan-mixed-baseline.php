@@ -17,8 +17,8 @@ declare(strict_types=1);
  * one more as much as one less, so the counts only go down.
  */
 return [
-    'src/Automata/Solver/RewriteSites.php' => [
-        'PHPRegex\Automata\Solver\RewriteSites::shape()' => ['reflection-sink', 2],
+    'src/Automata/Solver/Shapes.php' => [
+        'PHPRegex\Automata\Solver\Shapes::spell()' => ['reflection-sink', 1],
     ],
     'src/Cli/Command/LintArgumentParser.php' => [
         'PHPRegex\Cli\Command\LintArgumentParser::parse()' => ['validator-input', 1],

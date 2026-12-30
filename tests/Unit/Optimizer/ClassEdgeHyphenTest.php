@@ -68,7 +68,7 @@ final class ClassEdgeHyphenTest extends TestCase
         yield 'beside another rewrite' => ['pattern' => '/[a-z-]{1}[0-9]/', 'optimized' => '/[a-z-]\d/'];
         yield 'escaped where written last, written without the backslash' => ['pattern' => '/[a-z\-]{1}/', 'optimized' => '/[a-z-]/'];
         yield 'between two members' => ['pattern' => '/[a\-z]{1}/', 'optimized' => '/[a\-z]/'];
-        yield 'the end of a range' => ['pattern' => '/[%--]{1}/', 'optimized' => '/[%-\-]/'];
+        yield 'the end of a range, as written' => ['pattern' => '/[%--]{1}/', 'optimized' => '/[%--]/'];
         yield 'the delimiter' => ['pattern' => '-[a\-]{1}-', 'optimized' => '-[a\-]-'];
         yield 'under x' => ['pattern' => '/[a-z-] {1}/x', 'optimized' => '/[a-z-]/x'];
     }

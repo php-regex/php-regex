@@ -154,41 +154,52 @@ final class CodeActionHandlerTest extends TestCase
      * the match solver does not read, is proven alone, the same run beside a
      * call of a group is proven by the match solver, which runs the body of
      * the group where the call stands, while beside a group that calls
-     * itself it is not proven.
+     * itself it is not proven. A backslash no one needs and a flag nothing
+     * reads go along with a rewrite, and are none on their own.
+     *
+     * @param string $alphabet the characters of the subjects, the pattern matching some of them and not others
      */
     #[Test]
     #[DataProvider('provideOptimizationsToProve')]
-    public function test_the_optimization_action_offers_only_a_proven_rewrite(string $pattern, ?string $offered): void
+    public function test_the_optimization_action_offers_only_a_proven_rewrite(string $pattern, string $alphabet, string $rewritten, bool $isOffered): void
     {
+        $matches = [0 => 0, 1 => 0];
+        foreach (self::subjects($alphabet, 7) as $subject) {
+            $matched = (int) preg_match($pattern, $subject, $expected, \PREG_OFFSET_CAPTURE);
+            $matches[$matched]++;
+            $this->assertSame($matched, preg_match($rewritten, $subject, $actual, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $rewritten, $subject));
+            $this->assertSame($expected, $actual, \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $rewritten, $subject));
+        }
+        $this->assertGreaterThan(0, min($matches), 'The subjects tell the two apart.');
+
         $this->assertNotSame($pattern, Regex::create()->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized, 'Unchecked, the pattern is rewritten.');
 
         $action = self::action($this->codeActionsOnLiteral(self::source($pattern, 0)), 'Apply regex optimization');
 
-        if (null === $offered) {
+        if (!$isOffered) {
             $this->assertNull($action);
 
             return;
         }
 
-        foreach (self::subjects('a0b', 6) as $subject) {
-            $this->assertSame(preg_match($pattern, $subject, $expected, \PREG_OFFSET_CAPTURE), preg_match($offered, $subject, $actual, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $offered, $subject));
-            $this->assertSame($expected, $actual, \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $offered, $subject));
-        }
-
         $this->assertNotNull($action);
-        $this->assertSame(var_export($offered, true), self::singleEdit($action)['newText']);
+        $this->assertSame(var_export($rewritten, true), self::singleEdit($action)['newText']);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, offered: string|null}>
+     * @return iterable<string, array{pattern: string, alphabet: string, rewritten: string, isOffered: bool}>
      */
     public static function provideOptimizationsToProve(): iterable
     {
-        yield 'a class respelled' => ['pattern' => '/[0-9]+/', 'offered' => '/\d+/'];
-        yield 'a class respelled beside a back reference' => ['pattern' => '/(a)\1[0-9]/', 'offered' => '/(a)\1\d/'];
-        yield 'a run spelled as a repeat beside a back reference' => ['pattern' => '/(a)\1[0-9]aaaa/', 'offered' => '/(a)\1\da{4}/'];
-        yield 'a run spelled as a repeat beside a subroutine call' => ['pattern' => '/(a)(?1)[0-9]aaaa/', 'offered' => '/(a)(?1)\da{4}/'];
-        yield 'a run spelled as a repeat beside a group calling itself' => ['pattern' => '/(a(?1)?b)[0-9]aaaa/', 'offered' => null];
+        yield 'a backslash no one needs, and nothing else' => ['pattern' => '/a\\%b/', 'alphabet' => 'a%b', 'rewritten' => '/a%b/', 'isOffered' => false];
+        yield 'one beside a rewrite' => ['pattern' => '/a\\%b{1}/', 'alphabet' => 'a%b', 'rewritten' => '/a%b/', 'isOffered' => true];
+        yield 'a class respelled' => ['pattern' => '/[0-9]+/', 'alphabet' => 'a0b', 'rewritten' => '/\d+/', 'isOffered' => true];
+        yield 'a class respelled beside a back reference' => ['pattern' => '/(a)\1[0-9]/', 'alphabet' => 'a0b', 'rewritten' => '/(a)\1\d/', 'isOffered' => true];
+        yield 'a run spelled as a repeat beside a back reference' => ['pattern' => '/(a)\1[0-9]aaaa/', 'alphabet' => 'a0b', 'rewritten' => '/(a)\1\da{4}/', 'isOffered' => true];
+        yield 'a run spelled as a repeat beside a subroutine call' => ['pattern' => '/(a)(?1)[0-9]aaaa/', 'alphabet' => 'a0b', 'rewritten' => '/(a)(?1)\da{4}/', 'isOffered' => true];
+        yield 'a run spelled as a repeat beside a group calling itself' => ['pattern' => '/(a(?1)?b)[0-9]aaaa/', 'alphabet' => 'a0b', 'rewritten' => '/(a(?1)?b)\da{4}/', 'isOffered' => false];
+        yield 'a run spelled as a repeat, and a flag nothing reads' => ['pattern' => '/2*+[^\w][^\w][^\w][^\w][^\w]*?2/i', 'alphabet' => '2-a', 'rewritten' => '/2*+[^\w]{4}[^\w]*?2/', 'isOffered' => true];
+        yield 'a flag nothing reads, and nothing else' => ['pattern' => '/a+(?:b)?+a/m', 'alphabet' => 'a0b', 'rewritten' => '/a+(?:b)?+a/', 'isOffered' => false];
     }
 
     /**
@@ -1397,6 +1408,28 @@ final class CodeActionHandlerTest extends TestCase
     {
         yield 'an unclosed group' => ['pattern' => '/(\p{L}/', 'diagnostics' => []];
         yield 'no closing delimiter, a Unicode diagnostic sent' => ['pattern' => '/\p{L}', 'diagnostics' => [['code' => 'regex.lint.unicode.propertyWithoutU']]];
+    }
+
+    /**
+     * Thousands of letters before one repeated in its last byte: the
+     * optimizer gave up on them, and the answer to the editor with it.
+     */
+    #[Test]
+    public function test_a_literal_of_thousands_of_letters_is_offered_its_actions(): void
+    {
+        $pattern = '/^'.str_repeat('éèà', 1500).'é{1}é*é{1}\xC3/';
+        $shorter = '/^'.str_repeat('éèà', 1500).'éé*é\xC3/';
+        // Without u the "*" repeats the last byte of the letter alone.
+        foreach (["é\xC3é\xC3" => 1, "ééé\xC3" => 1, "éé\xC3" => 0] as $end => $found) {
+            $subject = str_repeat('éèà', 1500).$end;
+            $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], 'Oracle: '.bin2hex($end));
+        }
+
+        $actions = $this->codeActionsOnLiteral(self::source($pattern, 0), []);
+        $this->assertNotNull(self::action($actions, 'Format pattern over lines'));
+        $optimization = self::action($actions, 'Apply regex optimization');
+        $this->assertNotNull($optimization);
+        $this->assertSame(var_export($shorter, true), self::singleEdit($optimization)['newText']);
     }
 
     /**

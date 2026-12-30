@@ -182,8 +182,8 @@ final class LinterFalsePositiveRegressionTest extends TestCase
         $this->assertSame(1, preg_match($pattern, "a\n\nb"));
         $this->assertSame($reported ? 1 : 0, preg_match($rewrite, "a\n\nb"), 'Oracle disagrees with the row on "a\n\nb".');
 
-        // The JIT of 10.35 to 10.40 may misread the shorter pattern: the
-        // rule is silent there.
+        // Up to 10.40 the rule is silent: a run behind another is one of the
+        // shapes the JIT of those releases may misread.
         $reported
             ? $this->assertContains('regex.lint.quantifier.concatenation', $this->issueIds($pattern, '10.50'), $pattern)
             : $this->assertNotContains('regex.lint.quantifier.concatenation', $this->issueIds($pattern, '10.50'), $pattern);
@@ -224,13 +224,14 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     {
         // The term dropped loses nothing of what the first pattern finds, and
         // would find "1" in "-1" where the second one asks for a letter.
-        $this->assertSame([1, 1, 0, 1], [
+        $this->assertSame([1, 1, 0, 1, 1], [
             preg_match('/[a-z]*[a-z0-9_]*\z/', '-1', $optional),
             preg_match('/[a-z0-9_]*\z/', '-1', $dropped),
             preg_match('/[a-z]+[a-z0-9_]*\z/', '-1'),
-            preg_match('/[a-z][a-z0-9_]*\z/', '-a1', $tightened),
+            preg_match('/[a-z]+[a-z0-9_]*\z/', '-ab1', $written),
+            preg_match('/[a-z][a-z0-9_]*\z/', '-ab1', $tightened),
         ]);
-        $this->assertSame([['1'], ['1'], ['a1']], [$optional, $dropped, $tightened]);
+        $this->assertSame([['1'], ['1'], ['ab1'], ['ab1']], [$optional, $dropped, $written, $tightened]);
 
         $hints = [];
         foreach (['/[a-z]*[a-z0-9_]*\z/', '/[a-z]+[a-z0-9_]*\z/'] as $pattern) {
@@ -252,7 +253,8 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     #[DataProvider('provideConcatenatedQuantifierHints')]
     public function test_concatenated_quantifiers_hint_matches_each_shape(string $pattern, string $rewrite, string $hint): void
     {
-        foreach (['ab1', '-ab', 'ab-', '-1', 'a-b_', ''] as $subject) {
+        // "a" and "1a" tell each rewrite from the one that keeps no "*".
+        foreach (['ab1', 'a', '1a', '-ab', 'ab-', '-1', 'a-b_', ''] as $subject) {
             $expected = [preg_match($pattern, $subject, $found, \PREG_OFFSET_CAPTURE), $found];
             $this->assertSame($expected, [preg_match($rewrite, $subject, $rewritten, \PREG_OFFSET_CAPTURE), $rewritten], \sprintf('Oracle: %s and %s on "%s".', $pattern, $rewrite, $subject));
         }

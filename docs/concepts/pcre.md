@@ -149,7 +149,7 @@ PHP 8.1.0 bundled PCRE2 10.37, which lacks five Unicode 14 scripts 10.39 knows
 10.39, and so is any older release, but for the script names it knows, so
 `'pcre_version' => '10.37'` refuses `\p{Toto}`. PCRE2 10.40 also fixed matching
 bugs: from 10.34 to 10.39, `/[Aa]{2}/` does not match `aa`. The solvers refuse that one for such a
-target, the optimizer does not write it unless `verifyWithAutomata` is off, and the transpiler
+target, the optimizer does not write it, with `verifyWithAutomata` or without, and the transpiler
 warns of it.
 
 #### PHP 7.3 to 8.0, and PCRE1
@@ -157,11 +157,11 @@ warns of it.
 The library judges PHP 7.3 and later, the PHP versions on PCRE2. It knows the
 rules of PCRE2 10.39 and later in full; a PHP that bundles an older release,
 10.32 for 7.3, 10.33 for 7.4 and 10.35 for 8.0, is judged for that release
-with the 10.39 rules, but for the older changes the library names (in the
-table below: the alphabetic assertion names, script runs and group names past
-ASCII from 10.33, a repeated `(*ACCEPT)` and the non-atomic lookarounds from
-10.34, `(?*` and `(?<*` from 10.35, `a{65536` and `\214748364` read as text
-from 10.37), and the lint says so in a note:
+with the 10.39 rules, but for the older changes the library names, each a row of
+the table below: among them the alphabetic assertion names, script runs and
+group names past ASCII from 10.33, a repeated `(*ACCEPT)` and the non-atomic
+lookarounds from 10.34, `(?*` and `(?<*` from 10.35, `a{65536` and
+`\214748364` read as text from 10.37. The lint says so in a note:
 
 ```text
 Note: PCRE2 10.32 is judged with the PCRE2 10.39 rules, the oldest this library knows in full.
@@ -599,6 +599,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitTriesARepeatPastAShortRun` | 10.41 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after another repeated character, as "-?" or "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number. |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
 | `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it. |
+| `JitReadsAllButALetterOfThreeCases` | 10.40 | The JIT reads a class of all but one letter of three cases right: "/[^s]b/iu" finds "一b", where up to 10.39 "[^s]", "[^µ]" and "[^σ]" took no character of three or four bytes. "[^sS]" was read right. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
 | `PaddedBracedEscapes` | 10.43 | Spaces are allowed inside braced escapes and references, as "\x{ 41 }" or "\g{ 1 }". |
 | `VariableLengthLookbehind` | 10.43 | A lookbehind branch may match a range of lengths, up to 255 characters. |
@@ -637,8 +638,9 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `AssertedFirstCharacterCheckedAgainstRequired` | 10.45 | The character a lookahead opening the pattern asserts is not looked for first where the pattern requires a character of the same value: "/(?=a)b?a/" finds "a" in "a", where 10.32 to 10.44 found nothing. |
 | `StudyReadsClassOfNoCharacterPastAscii` | 10.45 | Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
 | `NegatedAsciiClassHeldBesideAMember` | 10.45 | Under UTF a negated type or POSIX class kept to ASCII holds what it does alone beside another member of a class: "/(?aS)[\Sk]/iu" matches "\u{100}", which 10.44 left out. Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
-| `CaselessClassMayTakeEveryByte` | 10.45 | The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled. |
+| `WideClassMayTakeEveryByte` | 10.45 | The interpreter takes every character below U+0100, or none, for a class that writes no such character and whose characters, other cases included, stand in six places or more, the first of them opening at U+0100 and holding U+0101: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Read right beside "\h", "\v" or "\p{Any}"; where a match may open with the class, what PCRE2 looks for first may hide it. Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled. |
 | `UnicodeSixteenTables` | 10.45 | The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not. |
+| `AnyAddsNothingBesideAProperty` | 10.45 | Without UTF, "\p{Any}" adds nothing to a class of properties alone: "[\p{L}\p{Any}]" does not match "1", as it did up to 10.44, where "[\p{L}a\p{Any}]" still does. |
 | `VersionConditionWholeNumbers` | 10.47 | The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits. |
 | `CallsReturnCaptureGroups` | 10.47 | A call may return capture groups, as "(?1(2,<name>))". |
 | `GroupListErrors` | 10.47 | A list of groups that opens no "(", or holds an item that is no number or name, is refused as such, where it was a missing ")" at the end of the pattern and a reference to no group elsewhere. *(internal)* |
@@ -840,19 +842,22 @@ which; a hint that gives another spelling is kept, as `a` for `a{1}` or for `[a]
 General advice, to make a repeat possessive, to use an atomic group or to write once
 what two branches share, is not checked.
 
-Over a range of PHP versions, the lowest one is asked, but by
-`regex.lint.flag.useless.i`, which asks each of them. Every shape counted for a later
-version is counted for it too, but for those that start at 10.45. A project that allows PHP 8.2 and runs on PCRE2 10.45 to 10.49, as with the PHP 8.4 of
-Debian 13, may be told to write `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` there.
+Over a range of PHP versions, an optimization and `regex.lint.flag.useless.i` ask each
+of them; the hint of another rule asks the lowest one alone. Every shape counted for a
+later version is counted for it too, but for those that start at 10.45. Each version of
+a range is judged with the PCRE2 its PHP bundles, and no PHP bundles 10.45 to 10.49: a
+project that allows PHP 8.2 and runs on one of these, as with the PHP 8.4 of Debian 13,
+may be told, by such a hint or by an optimization, to write `/(?:ab|b)\w{2}/u`, which
+finds nothing in `baa` there. With `pcreVersion` set to that release, it is not.
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
 too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer
-rewrites about 1,270 with its default options for 10.50 and 10.44, 1,260 for 10.46,
-1,230 for 10.42 and 1,130 for 10.35.
+rewrites about 2,170 with its default options for 10.50 and 10.44, 2,160 for 10.46,
+2,130 for 10.42 and 2,020 for 10.35.
 
 That these shapes are all of them was searched for, not proved. In December 2026
-thousands of random short patterns, for each release above but 10.45, were
-rewritten in every way the optimizer, the `Modernizer`, the ReDoS repairs and these
+thousands of random short patterns, for 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.46
+and 10.50, were rewritten in every way the optimizer, the `Modernizer`, the ReDoS repairs and these
 hints offer, and run with the JIT and with the interpreter. With no shape refused,
 more than a thousand of them lose a match on each release; with these refused, none
 was seen to. Patterns with `(*NOTEMPTY)` were left out.

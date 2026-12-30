@@ -34,6 +34,7 @@ use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Optimizer\RewriteOverARange;
 use PHPRegex\Parser\Cache\AstSerializer;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -115,8 +116,8 @@ final class AnalysisService
      * @param array<string, bool>    $lintRules
      * @param list<RegexParser>      $range                the parsers of the PHP versions after the floor a
      *                                                     pattern is validated at too (ProjectTarget::rangeParsers())
-     * @param DfaCacheInterface|null $dfaCache             keeps the DFAs the lint rules and the optimizer's checks
-     *                                                     build, for the whole run; the process's cache when null
+     * @param DfaCacheInterface|null $dfaCache             keeps the DFAs the lint rules build, for the whole run; the
+     *                                                     process's cache when null
      * @param JudgedRange|null       $judged               the versions judged and those the project installs on,
      *                                                     for a guard or a "@regex-target" marker to narrow; a
      *                                                     pattern is judged for the whole range when null
@@ -826,8 +827,9 @@ final class AnalysisService
         [$validation, $tree, $uselessFlags] = $analyzed ?? [$this->regex->validate($occurrence->pattern), null, ''];
         $source = $occurrence->source;
         // The flags of a route requirement are the router's: the rewrite is
-        // made under them, as the requirement is matched.
-        if (str_starts_with($source, 'route:')) {
+        // made under them, as the requirement is matched, and drops none.
+        $isRoute = str_starts_with($source, 'route:');
+        if ($isRoute) {
             $uselessFlags = '';
         }
         if (!$validation->isValid) {
@@ -843,16 +845,20 @@ final class AnalysisService
 
         // Under /x, factorizing alternatives would reflow what the author
         // laid out: it stays off whatever the options say. The optimizer
-        // keeps the layout of the rest.
-        if ($options->factorize && $this->usesExtendedMode($occurrence->pattern)) {
+        // keeps the layout of the rest. The simplifications drop an "i" no
+        // letter reads, which is the router's in a requirement: all of them
+        // are left out of one.
+        $factorize = $options->factorize && !$this->usesExtendedMode($occurrence->pattern);
+        if ($factorize !== $options->factorize || ($isRoute && $options->simplify)) {
             $options = new OptimizerOptions(
                 digits: $options->digits,
                 ranges: $options->ranges,
                 canonicalizeCharClasses: $options->canonicalizeCharClasses,
                 possessive: $options->possessive,
-                factorize: false,
+                factorize: $factorize,
                 minQuantifierCount: $options->minQuantifierCount,
                 verifyWithAutomata: $options->verifyWithAutomata,
+                simplify: $options->simplify && !$isRoute,
             );
         }
 
@@ -865,23 +871,30 @@ final class AnalysisService
             // where "a|ab" and "ab|a" capture other text before a "b?". Only
             // a rewrite that reads as the requirement does runs alike
             // wherever it stands.
-            if (str_starts_with($source, 'route:') && $optimization->isChanged()
+            if ($isRoute && $optimization->isChanged()
                 && !(new LanguageSolver($this->regex, $this->dfas()))->readAlike($optimization->original, $optimization->optimized)) {
+                return null;
+            }
+
+            // A backslash no one needs is a spelling, no finding of its own.
+            if (!$optimization->isChanged() || [RewriteKind::Respelled] === $optimization->kinds) {
+                return null;
+            }
+
+            $savings = \strlen($optimization->original) - \strlen($optimization->optimized);
+            if ($savings < $minSavings) {
+                return null;
+            }
+
+            // The rewrite was made for the lowest version of the range, and
+            // runs on all of them.
+            if (!RewriteOverARange::holds($optimization, $this->range, $options->verifyWithAutomata)) {
                 return null;
             }
         } catch (ExceptionInterface) {
             // A suggestion is optional: a failure of the library while one
             // pattern is rewritten or checked leaves it without one, and the
             // run goes on. Anything else is a bug, and surfaces.
-            return null;
-        }
-
-        if (!$optimization->isChanged()) {
-            return null;
-        }
-
-        $savings = \strlen($optimization->original) - \strlen($optimization->optimized);
-        if ($savings < $minSavings) {
             return null;
         }
 

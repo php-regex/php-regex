@@ -159,6 +159,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['RepeatedCasePairSoughtInEitherCase'] ??= new self('RepeatedCasePairSoughtInEitherCase');
     }
 
+    public static function JitReadsAllButALetterOfThreeCases(): self
+    {
+        return self::$instances['JitReadsAllButALetterOfThreeCases'] ??= new self('JitReadsAllButALetterOfThreeCases');
+    }
+
     public static function OpenAndPaddedRepeatCounts(): self
     {
         return self::$instances['OpenAndPaddedRepeatCounts'] ??= new self('OpenAndPaddedRepeatCounts');
@@ -349,14 +354,19 @@ final class PcreFeature implements UnitEnum
         return self::$instances['NegatedAsciiClassHeldBesideAMember'] ??= new self('NegatedAsciiClassHeldBesideAMember');
     }
 
-    public static function CaselessClassMayTakeEveryByte(): self
+    public static function WideClassMayTakeEveryByte(): self
     {
-        return self::$instances['CaselessClassMayTakeEveryByte'] ??= new self('CaselessClassMayTakeEveryByte');
+        return self::$instances['WideClassMayTakeEveryByte'] ??= new self('WideClassMayTakeEveryByte');
     }
 
     public static function UnicodeSixteenTables(): self
     {
         return self::$instances['UnicodeSixteenTables'] ??= new self('UnicodeSixteenTables');
+    }
+
+    public static function AnyAddsNothingBesideAProperty(): self
+    {
+        return self::$instances['AnyAddsNothingBesideAProperty'] ??= new self('AnyAddsNothingBesideAProperty');
     }
 
     public static function VersionConditionWholeNumbers(): self
@@ -536,6 +546,7 @@ final class PcreFeature implements UnitEnum
             self::JitTriesARepeatPastAShortRun(),
             self::LoosePropertyNames(),
             self::RepeatedCasePairSoughtInEitherCase(),
+            self::JitReadsAllButALetterOfThreeCases(),
             self::OpenAndPaddedRepeatCounts(),
             self::PaddedBracedEscapes(),
             self::VariableLengthLookbehind(),
@@ -574,8 +585,9 @@ final class PcreFeature implements UnitEnum
             self::AssertedFirstCharacterCheckedAgainstRequired(),
             self::StudyReadsClassOfNoCharacterPastAscii(),
             self::NegatedAsciiClassHeldBesideAMember(),
-            self::CaselessClassMayTakeEveryByte(),
+            self::WideClassMayTakeEveryByte(),
             self::UnicodeSixteenTables(),
+            self::AnyAddsNothingBesideAProperty(),
             self::VersionConditionWholeNumbers(),
             self::CallsReturnCaptureGroups(),
             self::GroupListErrors(),
@@ -637,6 +649,7 @@ final class PcreFeature implements UnitEnum
             'JitTriesARepeatPastAShortRun' => '10.41',
             'LoosePropertyNames' => '10.40',
             'RepeatedCasePairSoughtInEitherCase' => '10.40',
+            'JitReadsAllButALetterOfThreeCases' => '10.40',
             'OpenAndPaddedRepeatCounts' => '10.43',
             'PaddedBracedEscapes' => '10.43',
             'VariableLengthLookbehind' => '10.43',
@@ -675,8 +688,9 @@ final class PcreFeature implements UnitEnum
             'AssertedFirstCharacterCheckedAgainstRequired' => '10.45',
             'StudyReadsClassOfNoCharacterPastAscii' => '10.45',
             'NegatedAsciiClassHeldBesideAMember' => '10.45',
-            'CaselessClassMayTakeEveryByte' => '10.45',
+            'WideClassMayTakeEveryByte' => '10.45',
             'UnicodeSixteenTables' => '10.45',
+            'AnyAddsNothingBesideAProperty' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',
             'CallsReturnCaptureGroups' => '10.47',
             'GroupListErrors' => '10.47',

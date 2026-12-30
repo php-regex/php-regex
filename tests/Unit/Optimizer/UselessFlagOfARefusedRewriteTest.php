@@ -61,7 +61,7 @@ final class UselessFlagOfARefusedRewriteTest extends TestCase
     {
         $patterns = [
             'a possessive repeat of a group that calls the pattern' => ['/(\[(?:[^\]\[]+|(?R))*+\])/m', '/(\[(?:[^\]\[]+|(?R))*+\])/'],
-            'the same under i and u' => ['/([\p{L}_\\\\][\p{L}\p{N}\._]+)?(\[(?:[^\]\[]+|(?R))*+\])/miu', '/([\p{L}_\\\\][\p{L}\p{N}\._]+)?(\[(?:[^\]\[]+|(?R))*+\])/iu'],
+            'the same under i and u' => ['/([\p{L}_\\\\][\p{L}\p{N}\._]+)?(\[(?:[^\]\[]+|(?R))*+\])/miu', '/([\p{L}_\\\\][\p{L}\p{N}._]+)?(\[(?:[^\]\[]+|(?R))*+\])/u'],
             'a group PCRE2 reads to make a repeat possessive' => ['/a+(?:b)?+a/m', '/a+(?:b)?+a/'],
             'the same with a dot nothing reads' => ['/a+(?:b)?+a/s', '/a+(?:b)?+a/'],
             'both flags at once' => ['/a+(?:b)?+a/ms', '/a+(?:b)?+a/'],

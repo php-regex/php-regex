@@ -54,7 +54,8 @@ parametersSchema:
                     possessive: bool(),
                     factorize: bool(),
                     minQuantifierCount: int(),
-                    verifyWithAutomata: bool()
+                    verifyWithAutomata: bool(),
+                    simplify: bool()
                 ])
             ]),
             complexity: structure([
@@ -105,6 +106,7 @@ parameters:
                     factorize: false
                     minQuantifierCount: 4
                     verifyWithAutomata: true
+                    simplify: true
             complexity:
                 enabled: false
                 threshold: 50

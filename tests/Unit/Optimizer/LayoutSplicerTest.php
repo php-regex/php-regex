@@ -187,14 +187,14 @@ final class LayoutSplicerTest extends TestCase
      * A rewrite may keep one node of the original in two places: each place
      * is matched to the first occurrence in the original not yet passed, and
      * the second "a" and "b", with nothing left to match them, are written
-     * anew.
+     * again, with the white space they had between them.
      */
     #[Test]
     public function test_splice_writes_a_node_the_rewrite_keeps_twice(): void
     {
         $this->assertSame(1, preg_match('/a  b  c/x', 'abc'));
-        $this->assertSame(1, preg_match('/a  b  ab/x', 'abab'));
-        $this->assertSame(0, preg_match('/a  b  ab/x', 'abc'));
+        $this->assertSame(1, preg_match('/a  b  a  b/x', 'abab'));
+        $this->assertSame(0, preg_match('/a  b  a  b/x', 'abc'));
 
         $original = $this->parser->parse('/a  b  c/x');
         $sequence = $original->pattern;
@@ -202,7 +202,7 @@ final class LayoutSplicerTest extends TestCase
         [$a, $b] = $sequence->children;
         $rewritten = new RegexNode(new SequenceNode([$a, $b, $a, $b], $sequence->startPosition, $sequence->endPosition), $original->flags, $original->delimiter, $original->startPosition, $original->endPosition);
 
-        $this->assertSame('/a  b  ab/x', (new LayoutSplicer($this->parser))->splice($original, $rewritten));
+        $this->assertSame('/a  b  a  b/x', (new LayoutSplicer($this->parser))->splice($original, $rewritten));
     }
 
     /**
@@ -225,6 +225,27 @@ final class LayoutSplicerTest extends TestCase
         $this->assertSame([3, 4], $match->invokeArgs(null, [&$positions, 3, $after, 3, 3]));
     }
 
+    /**
+     * In a class "(?#" is three characters, closed by no ")": the text after
+     * each one is read once.
+     */
+    #[Test]
+    public function test_a_part_is_checked_for_an_open_quote_in_linear_work(): void
+    {
+        $class = '['.str_repeat('(?#', 100).']\Qa\E';
+        $this->assertSame(1, preg_match('/^'.$class.'$/', '#a'));
+        $this->assertSame(0, preg_match('/^'.$class.'$/', 'xa'));
+
+        $splicer = new LayoutSplicer($this->parser);
+        $check = new \ReflectionMethod($splicer, 'closesItsQuotes');
+        $this->assertTrue($check->invoke($splicer, $class));
+        $this->assertFalse($check->invoke($splicer, $class.'\Qa'));
+
+        $this->assertLinearTime(function (int $size) use ($check, $splicer): void {
+            $this->assertTrue($check->invoke($splicer, '['.str_repeat('(?#', $size).']\Qa\E'));
+        }, 50_000, 'Reading "(?#" in a class');
+    }
+
     #[Test]
     public function test_splice_gives_back_an_unchanged_pattern_as_written(): void
     {
@@ -245,15 +266,21 @@ final class LayoutSplicerTest extends TestCase
     #[Test]
     public function test_splice_writes_again_the_list_a_node_was_added_to(): void
     {
+        $this->assertSame(1, preg_match("/a # one\n/x", 'ba', $matches));
+        $this->assertSame(['a'], $matches);
+        $this->assertSame(1, preg_match("/ba # one\n/x", 'ba', $matches));
+        $this->assertSame(['ba'], $matches);
+
         $original = $this->parser->parse("/a # one\n/x");
         $this->assertInstanceOf(SequenceNode::class, $original->pattern);
         [$literal, $comment] = $original->pattern->children;
 
         // A node before the first one has no place in the text to go: the
-        // sequence holding it is written again as a whole.
+        // sequence holding it is written again as a whole, each node it kept
+        // with the white space after it.
         $rewritten = new RegexNode(new SequenceNode([new LiteralNode('b', 0, 0), $literal, $comment], 0, 0), 'x', '/', 0, 0);
 
-        $this->assertSame("/ba# one\n/x", (new LayoutSplicer($this->parser))->splice($original, $rewritten));
+        $this->assertSame("/ba # one\n/x", (new LayoutSplicer($this->parser))->splice($original, $rewritten));
     }
 
     #[Test]

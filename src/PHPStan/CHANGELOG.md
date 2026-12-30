@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `phpRegex.checks.optimizations.options.simplify`, on by default, suggests
+   a pattern without what says nothing in it, `[\s\t]` as `\s` and `\d\d*` as
+   `\d+`.
  * Over a range of PHP versions, `checks.lint` reports a flag as useless only
    when each version the call is judged for finds it useless, as `regex lint`
    does: under `phpRegex.phpVersion: '>=7.4'` the `i` of

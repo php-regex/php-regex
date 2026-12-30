@@ -54,12 +54,8 @@ final class RepeatedCasePair
      */
     public static function misread(RegexNode $regex, PcreTarget $target): ?QuantifierNode
     {
-        $pending = self::readsOneCase($target) ? [$regex->pattern] : [];
-        while (null !== $node = array_pop($pending)) {
-            if ($node instanceof QuantifierNode && self::isMisread($node, $node->node, $regex->isUnicode(), $target)) {
-                return $node;
-            }
-            array_push($pending, ...array_reverse($node->getChildren()));
+        foreach (self::repeats($regex, $target) as $repeat) {
+            return $repeat;
         }
 
         return null;
@@ -122,5 +118,21 @@ final class RepeatedCasePair
 
         return $other === CharacterTables::forLocale($target->locale)->otherCase($written, $target)
             || ($pastAscii && $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf) && $other === OtherCases::of($target)->otherCase($written));
+    }
+
+    /**
+     * Each such repeat, in the order they are written.
+     *
+     * @return iterable<QuantifierNode>
+     */
+    private static function repeats(RegexNode $regex, PcreTarget $target): iterable
+    {
+        $pending = self::readsOneCase($target) ? [$regex->pattern] : [];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode && self::isMisread($node, $node->node, $regex->isUnicode(), $target)) {
+                yield $node;
+            }
+            array_push($pending, ...array_reverse($node->getChildren()));
+        }
     }
 }

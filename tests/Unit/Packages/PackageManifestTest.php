@@ -218,6 +218,9 @@ final class PackageManifestTest extends TestCase
         // package that runs one: the floor helper is the one shared
         // internal they all use for it.
         'LanguageServer' => [
+            // Whether a rewrite holds on every version of the range judged,
+            // as the lint asks it.
+            'Optimizer\RewriteOverARange',
             'Linter\Config\JudgedRange', 'Linter\Config\LintArguments', 'Linter\Config\LintConfigLoader',
             'Linter\Config\LintConfigResult', 'Linter\Config\LintDefaultsBuilder',
             'Linter\Config\ProjectTarget', 'Linter\Config\TargetConstraint',
@@ -234,7 +237,7 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\PregFunctions',
             // The constants of the workspace, read as the lint reads them.
             'Linter\Extraction\ProjectConstants', 'Linter\Extraction\ValueExpr',
-            'Linter\Extraction\TargetMarker', 'Linter\Extraction\TargetMarkers',
+            'Linter\Extraction\ConstraintsByLine', 'Linter\Extraction\TargetMarkers',
             'Linter\Extraction\TokenBasedExtractionStrategy', 'Linter\RedosVerdict',
             'Linter\Rule\InvisibleCharacterRule', 'Linter\Rule\RuleCatalog', 'Linter\Rule\RuleId', 'Parser\Text\Ascii', 'Parser\Text\Path', 'Parser\Engine\IniFlag',
             // The modifiers a call adds are read one byte at a time.
@@ -287,13 +290,18 @@ final class PackageManifestTest extends TestCase
         // and under u of every character of a range from PCRE2's Unicode
         // tables of the target's release, with its caseless sets.
         'Linter' => [
+            // Whether a rewrite holds on every version of the range judged.
+            'Optimizer\RewriteOverARange',
             // The console reports colour a pattern with the highlighter the
             // facade uses, and spell it as it does where the library's
             // regexes give up.
             'Explain\Highlighter\Highlighter', 'Explain\Highlighter\TokenText',
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer', 'Parser\Cache\AstSerializer',
+            // A range that looks like a slip: the rule reports what the
+            // optimizer leaves as written.
+            'Parser\Analysis\SlippedRanges',
             'Parser\Engine\CharacterTables', 'Parser\Validation\OtherCases', 'Parser\Validation\PcreTables',
-            'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
+            'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Hir\ClassSetProvider',
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Text\Path', 'Parser\Printer\DisplayEscaper',
             'Parser\Analysis\GroupIndex', 'Parser\Json\JsonDocument',
             'Parser\Engine\LibraryPcre', 'Parser\Text\NearMiss', 'Parser\Syntax\Delimiters', 'Parser\Syntax\PatternParser',
@@ -354,6 +362,7 @@ final class PackageManifestTest extends TestCase
         // repetition, and finds the groups a call runs, which give back to
         // what follows the call.
         'Optimizer' => [
+            'Parser\Analysis\SlippedRanges',
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer', 'Parser\Analysis\GroupIndex', 'Parser\Engine\LibraryPcre', 'Parser\Syntax\Delimiters', 'Parser\Syntax\PatternParser',
             'Parser\Syntax\StartOptions', 'Parser\NodeWalker', 'Parser\TraversalAction',
             // A rewrite of the brackets that decide which repeats PCRE2
@@ -373,12 +382,25 @@ final class PackageManifestTest extends TestCase
             // The group around a class of the two cases of a letter is kept
             // where the target's PCRE2 misreads the class repeated.
             'Automata\Transform\RepeatedCasePair',
+            // Two items join only where "\R" beside them gives up what it did.
+            'Automata\Transform\NewlineSequencePossession',
+            // A letter is one of ASCII, whatever the locale, and one of
+            // several bytes is written whole.
+            'Parser\Text\Ascii', 'Parser\Text\Utf8',
+            // A member of a class goes where the sets of the others hold it, a
+            // letter in both cases where the tables of the target are PCRE2's own.
+            'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Engine\CharacterTables',
+            // A script holds more characters from one release of Unicode to
+            // the next, where a general category holds what it says.
+            'Parser\Syntax\PropertyNames',
+            // "[[:<:]]" is read as a group the pattern writes no brackets of.
+            'Parser\Syntax\WordEdge',
         ],
         'PHPStan' => [
             // What is wrong with a replacement, in the words of the lint.
             'Linter\Advice\ReplacementReferences',
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
-            'Linter\Config\TargetConstraint',
+            'Linter\Config\TargetConstraint', 'Linter\Extraction\ConstraintsByLine',
             'Linter\Extraction\InteropPresets', 'Linter\Extraction\PatternFunction',
             'Linter\Extraction\PatternFunctionRegistry', 'Linter\Extraction\TargetMarker',
             'Linter\Extraction\TargetMarkers', 'Parser\Hir\ClassSetProvider',
@@ -401,7 +423,7 @@ final class PackageManifestTest extends TestCase
         // written around preg_quote() texts as the parser package reads it.
         'Psalm' => [
             'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
-            'Linter\Extraction\GuardRegions', 'Linter\Extraction\PhpParserGuards', 'Linter\Extraction\TargetMarker',
+            'Linter\Extraction\ConstraintsByLine', 'Linter\Extraction\GuardRegions', 'Linter\Extraction\PhpParserGuards', 'Linter\Extraction\TargetMarker',
             'Linter\Extraction\TargetMarkers', 'Parser\Hir\ClassSetProvider', 'Parser\Text\Ascii',
             'Parser\Analysis\CaptureKey', 'Linter\Extraction\PregFunctions',
             'Parser\Analysis\CaptureLayout', 'Parser\Resolution\QuotedPattern',

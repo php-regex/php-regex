@@ -141,6 +141,7 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'beside their property' => ['pattern' => '/[\p{Cc}\b]/u', 'subject' => "\x08"];
         yield 'beside their property, its name in lower case' => ['pattern' => '/[\p{cc}\b]/u', 'subject' => "\x08"];
         yield 'beside their property, its name spaced out' => ['pattern' => '/[\p{ C c }\b]/u', 'subject' => "\x08"];
+        yield 'beside their property, its name written with a hyphen and an underscore' => ['pattern' => '/[\p{_C-c}\b]/u', 'subject' => "\x08"];
         yield 'a character and the backspace that erases it' => ['pattern' => '/[^\b][\b]/', 'subject' => "a\x08"];
         yield 'a character and the backspace, written by its code' => ['pattern' => '/[^\b]\x08/', 'subject' => "a\x08"];
         yield 'a character and the backspace, written with \c' => ['pattern' => '/[^\b]\cH/', 'subject' => "a\x08"];

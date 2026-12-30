@@ -1849,7 +1849,7 @@
                                     "canonicalize_char_classes": {
                                         "$ref": "#/$defs/types/boolean",
                                         "default": true,
-                                        "description": "Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in."
+                                        "description": "Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or as long with a range between punctuation marks it did not have, or that holds a range that looks like a slip, such as A-z, stays as written."
                                     },
                                     "possessive": {
                                         "$ref": "#/$defs/types/boolean",
@@ -1871,6 +1871,11 @@
                                         "$ref": "#/$defs/types/boolean",
                                         "default": true,
                                         "description": "Suggest only the rewrites the automata prove to match the same subjects."
+                                    },
+                                    "simplify": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": true,
+                                        "description": "Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat, a group that holds nothing together; branches of one character each become a class."
                                     }
                                 },
                                 "additionalProperties": false,
@@ -1881,7 +1886,8 @@
                                     "possessive": false,
                                     "factorize": false,
                                     "min_quantifier_count": 4,
-                                    "verify_with_automata": true
+                                    "verify_with_automata": true,
+                                    "simplify": true
                                 },
                                 "description": "What the optimizer may rewrite."
                             }
@@ -1897,7 +1903,8 @@
                                 "possessive": false,
                                 "factorize": false,
                                 "min_quantifier_count": 4,
-                                "verify_with_automata": true
+                                "verify_with_automata": true,
+                                "simplify": true
                             }
                         },
                         "description": "The optimization suggestions of regex:lint, as regex.json's \"checks.optimizations\"."

@@ -16,18 +16,25 @@ namespace PHPRegex\LanguageServer\Handler;
 use PHPRegex\LanguageServer\Converter\PatternSpan;
 use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
+use PHPRegex\LanguageServer\Document\PatternVersions;
 use PHPRegex\LanguageServer\Document\RegexOccurrence;
 use PHPRegex\LanguageServer\Exception\InvalidParamsException;
 use PHPRegex\LanguageServer\Protocol\Message;
 use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
+use PHPRegex\Linter\Config\JudgedRange;
+use PHPRegex\Linter\Config\TargetConstraint;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
+use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Optimizer\RewriteOverARange;
+use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\FormattingException;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\FormatResult;
 use PHPRegex\Parser\Printer\PatternFormatter;
@@ -85,16 +92,22 @@ final class CodeActionHandler
 
     private readonly PatternFormatter $formatter;
 
+    private readonly PatternVersions $versions;
+
     /**
      * @param array<string, bool> $lintRules the lint rules regex.json turns on or off, by id
+     * @param JudgedRange|null    $judged    the versions the project is judged for: a rewrite is offered for all
+     *                                       those that run the pattern
      */
     public function __construct(
         private readonly Transport $transport,
         private readonly DocumentManager $documents,
         private readonly Regex $regex,
-        private readonly array $lintRules = []
+        private readonly array $lintRules = [],
+        ?JudgedRange $judged = null
     ) {
         $this->formatter = new PatternFormatter(target: $regex->target());
+        $this->versions = new PatternVersions($regex, $judged);
     }
 
     /**
@@ -147,6 +160,7 @@ final class CodeActionHandler
         }
 
         $content = $this->documents->getContent($uri) ?? '';
+        $marked = ConstraintsByLine::of([] === $literals ? [] : TargetMarkers::read($content));
         [$elsewhere, $unsure] = [] === $literals ? [[], []] : $this->documents->patternsReadElsewhere($uri);
         foreach ($literals as $readings) {
             foreach ($readings as $i => $occurrence) {
@@ -161,7 +175,7 @@ final class CodeActionHandler
             if (\in_array(self::valueOf($literal), $unsure[$literal->line] ?? [], true)) {
                 continue;
             }
-            foreach ($this->getRewriteActions(self::withReadingsElsewhere($readings, $elsewhere), $uri) as $action) {
+            foreach ($this->getRewriteActions(self::withReadingsElsewhere($readings, $elsewhere), $uri, $marked) as $action) {
                 $codeActions[] = $action;
             }
         }
@@ -474,16 +488,17 @@ final class CodeActionHandler
      * rewrite of its pattern; the literal is written without them.
      *
      * @param non-empty-array<int, RegexOccurrence> $readings the readings of one literal
+     * @param ConstraintsByLine                     $marked   what the "@regex-target" markers of the document keep
      *
      * @return list<RewriteAction>
      */
-    private function getRewriteActions(array $readings, string $uri): array
+    private function getRewriteActions(array $readings, string $uri, ConstraintsByLine $marked): array
     {
         $agreed = null;
         foreach ($readings as $occurrence) {
             $rewrites = [];
             $value = self::valueOf($occurrence);
-            foreach ([...$this->optimization($occurrence), ...$this->layouts($occurrence, $uri)] as $title => $pattern) {
+            foreach ([...$this->optimization($occurrence, PatternVersions::constraintOn($occurrence, $marked)), ...$this->layouts($occurrence, $uri)] as $title => $pattern) {
                 $written = self::withoutAddedModifiers($pattern, substr($occurrence->pattern, \strlen($value)));
                 if (null !== $written && $written !== $value) {
                     $rewrites[$title] = $written;
@@ -525,21 +540,31 @@ final class CodeActionHandler
 
     /**
      * The optimized pattern, by the title of its action, when the
-     * optimizer changes it.
+     * optimizer changes it for the lowest version that runs the pattern and
+     * the rewrite holds on the others. None when the code around the pattern
+     * keeps no version.
      *
      * @return array<string, string>
      */
-    private function optimization(RegexOccurrence $occurrence): array
+    private function optimization(RegexOccurrence $occurrence, ?TargetConstraint $constraint): array
     {
-        try {
-            // Only a rewrite the automata prove is offered, as the lint
-            // checks the rewrites it suggests: the defaults prove each one.
-            $result = $this->regex->optimize($occurrence->pattern);
+        $regex = $this->versions->regexFor($constraint);
+        if (null === $regex) {
+            return [];
+        }
 
-            return $result->isChanged() ? ['Apply regex optimization' => $result->optimized] : [];
-        } catch (LexerException|LimitException|ParserException|SemanticErrorException) {
+        try {
+            // The automata prove every other rewrite: a flag nothing reads
+            // and a backslash no one needs go along with one, and are no
+            // reason to offer one.
+            $result = $regex->optimize($occurrence->pattern);
+            $kinds = array_filter($result->kinds, static fn (RewriteKind $kind): bool => !\in_array($kind, [RewriteKind::UnusedFlag, RewriteKind::Respelled], true));
+
+            return [] === $kinds || !RewriteOverARange::holds($result, $this->versions->rangeFor($constraint)) ? [] : ['Apply regex optimization' => $result->optimized];
+        } catch (ExceptionInterface) {
             // A pattern that does not parse, or one PCRE refuses, has no
-            // rewrite to offer.
+            // rewrite to offer, nor has one the library gives up on: the
+            // other actions of the literal are offered all the same.
             return [];
         }
     }

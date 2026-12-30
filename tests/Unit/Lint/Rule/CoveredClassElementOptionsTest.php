@@ -436,6 +436,7 @@ final class CoveredClassElementOptionsTest extends TestCase
         yield 'two colons a POSIX class follows' => ['pattern' => '/[b::[:lower:]]/', 'removed' => '/[::[:lower:]]/', 'hint' => 'Remove "b": the class matches the same characters without it.'];
         yield 'a quoted bracket' => ['pattern' => '/[\w\Q[a.,.\E.]/', 'removed' => '/[\w\Q[.,.\E.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
         yield 'a control character written with a bracket' => ['pattern' => '/[\w\c[a.,.]/', 'removed' => '/[\w\c[.,.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'a control character written with a caret' => ['pattern' => '/[\w\c^a.,.]/', 'removed' => '/[\w\c^.,.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
         yield 'an escaped dot' => ['pattern' => '/[a\.\w.]/', 'removed' => '/[\.\w.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
         yield 'a dot and an equals sign' => ['pattern' => '/[a.\w=]/', 'removed' => '/[.\w=]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
         yield 'an escaped caret' => ['pattern' => '/[a\^[:lower:]]/', 'removed' => '/[\^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];

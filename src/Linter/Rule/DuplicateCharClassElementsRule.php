@@ -13,13 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
-use PHPRegex\Linter\Rule\Support\ClassMemberSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\ClassMemberSets;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -131,7 +132,14 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      */
     private function violations(CharClassNode $class, array $entries, array $picked, LintContext $context): array
     {
-        $sets = new ClassMemberSets($context);
+        $sets = new ClassMemberSets(
+            $context->pattern->source,
+            $context->pattern->flags,
+            $context->activeFlags(),
+            $context->pattern->unicodeMode,
+            $context->target,
+            AsciiOptions::among(AsciiOptions::split($context->activeFlags())),
+        );
         if (!$sets->areReadApart(array_column($entries, 'node'))) {
             return [];
         }
@@ -171,6 +179,13 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             if (!isset($removed[$index]) && null !== $among[$index]) {
                 $kept[] = ['node' => $entry['node'], 'set' => $among[$index]];
             }
+        }
+
+        // One that goes may be what keeps the class read right: without its
+        // "\n", "[^\s\n\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}\x{208}]"
+        // takes no "a" where the interpreter of PCRE2 10.45 and later runs it.
+        if (!$sets->areReadApart(array_column(array_diff_key($entries, $removed), 'node'))) {
+            return [];
         }
 
         $violations = [];

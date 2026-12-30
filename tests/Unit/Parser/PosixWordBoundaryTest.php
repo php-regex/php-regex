@@ -443,8 +443,9 @@ final class PosixWordBoundaryTest extends TestCase
     /**
      * A quantifier that asks for the lookaround of an edge once or more
      * changes nothing, as on any assertion: the pattern without it matches
-     * the same. Judged for a release whose JIT reads it: that of 10.35 to
-     * 10.40 may not.
+     * the same. Judged for a release whose JIT no row is withheld for: up to
+     * 10.40 the rule says nothing of "/a[[:>:]]{2,} b/", whose repeat is of a
+     * shape the JIT may misread.
      */
     #[Test]
     #[DataProvider('provideRepeatedEdges')]

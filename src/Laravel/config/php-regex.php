@@ -207,8 +207,10 @@ return [
 
             /*
             | Sort and merge the members of a character class into ranges, each
-            | written once. A class whose members would only move keeps the
-            | order it is written in.
+            | written once. A class whose members would only move, that sorted
+            | would be longer, or as long with a range between punctuation
+            | marks it did not have, or that holds a range that looks like a
+            | slip, such as A-z, stays as written.
             */
             'canonicalize_char_classes' => true,
 
@@ -233,6 +235,15 @@ return [
             | subjects.
             */
             'verify_with_automata' => true,
+
+            /*
+            | Take out what says nothing: a member of a class the others hold,
+            | the brackets around one letter, digit or type, an i no letter
+            | reads, a backslash no one needs, an item written before its own
+            | repeat, a group that holds nothing together; branches of one
+            | character each become a class.
+            */
+            'simplify' => true,
         ],
     ],
 

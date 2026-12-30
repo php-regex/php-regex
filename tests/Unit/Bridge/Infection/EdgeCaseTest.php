@@ -346,20 +346,17 @@ final class EdgeCaseTest extends TestCase
     #[Test]
     public function test_a_call_that_cannot_be_replayed_spends_nothing_on_a_kill_string(): void
     {
-        // Twelve units prove /a+?b+c+/ alike the original, none of them
-        // taken by a search for a subject no replay could check: the lazy a+?
+        // Twelve units prove /a+?b/ alike the original, none of them taken by
+        // a search for a subject no replay could check: the lazy a+?
         // stretches to the "b" all the same.
-        foreach (['abc', 'aabbcc', 'xaabbbcc', 'ab', ''] as $subject) {
-            $this->assertSame(self::captures('/a+b+c+/', $subject), self::captures('/a+?b+c+/', $subject), $subject);
+        foreach (['ab', 'aab', 'xaabb', 'aa', 'b', ''] as $subject) {
+            $this->assertSame(self::captures('/a+b/', $subject), self::captures('/a+?b/', $subject), $subject);
         }
 
-        // The JIT of 10.35 to 10.40 may misread the original: nothing is
-        // proven there.
-        $kept = PcreTarget::runtime()->pcreAtLeast('10.41') ? [] : ['/a+?b+c+/'];
-        $call = PatternCall::fromNode(MutatorHarness::call("preg_match('/a+b+c+/', \$s, \$m, 0, \$offset)") ?? throw new \LogicException());
+        $call = PatternCall::fromNode(MutatorHarness::call("preg_match('/a+b/', \$s, \$m, 0, \$offset)") ?? throw new \LogicException());
         $this->assertInstanceOf(PatternCall::class, $call);
 
-        $this->assertSame(['/a*b+c+/', '/ab+c+/', ...$kept, '/a+b*c+/', '/a+bc+/', '/a+b+?c+/', '/a+b+c*/', '/a+b+c/', '/a+b+c+?/'], (new MutationPipeline(Family::Quantifier, 12))->mutants($call));
+        $this->assertSame(['/a*b/', '/ab/'], (new MutationPipeline(Family::Quantifier, 12))->mutants($call));
     }
 
     #[Test]

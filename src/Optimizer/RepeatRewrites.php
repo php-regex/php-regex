@@ -36,6 +36,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -60,24 +61,38 @@ final class RepeatRewrites
     private const MAX_COUNT = 65535;
 
     /**
-     * @param int $minQuantifierCount how many repetitions of an item become a
-     *                                count, at least 2, as OptimizerOptions
-     *                                checks
+     * How many bytes an item takes that is compared again with those beside
+     * its group.
      */
-    public function __construct(private readonly RewriteState $state, private readonly int $minQuantifierCount = 4) {}
+    private const SHORT_ITEM = 64;
+
+    /**
+     * @param int  $minQuantifierCount how many repetitions of an item become a
+     *                                 count, at least 2, as OptimizerOptions
+     *                                 checks
+     * @param bool $joinsRepeats       whether an item written before its own repeat goes into it, "\d\d*"
+     *                                 being "\d+"
+     */
+    public function __construct(
+        private readonly RewriteState $state,
+        private readonly int $minQuantifierCount = 4,
+        private readonly bool $joinsRepeats = false,
+    ) {}
 
     /**
      * @param array<NodeInterface> $children
      *
-     * @return array<NodeInterface>
+     * @return list<NodeInterface>
      */
     public function compactSequence(array $children): array
     {
         if (empty($children)) {
-            return $children;
+            return [];
         }
 
         $compacted = [];
+        // The items of the run counted so far, as written.
+        $run = [];
         $currentNode = null;
         $currentCount = 0;
         $currentFromQuantifier = false;
@@ -93,7 +108,19 @@ final class RepeatRewrites
                 // A variable quantifier is not merged, nor a possessive one,
                 // which is atomic.
                 if (null === $parsedCount || QuantifierType::Possessive === $child->type) {
-                    $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+                    $joined = $this->joined($currentNode, $currentCount, $currentFromQuantifier, $child);
+                    if (null !== $joined) {
+                        $this->state->changed(Rewriter::RUN_COUNTED);
+                        array_push($compacted, ...$joined);
+                        $run = [];
+                        $currentNode = null;
+                        $currentCount = 0;
+                        $currentFromQuantifier = false;
+
+                        continue;
+                    }
+
+                    $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
                     $compacted[] = $child;
 
                     continue;
@@ -104,9 +131,12 @@ final class RepeatRewrites
 
             // Never compact nodes that can affect capture numbering or
             // backreferences, nor an assertion: "$$$$" counted is no shorter,
-            // and PCRE refuses "${4}".
-            if ($this->isCaptureSensitive($baseNode) || self::isZeroWidth($baseNode)) {
-                $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+            // and PCRE refuses "${4}". What an item holds is read only where
+            // it would be counted: a group in a group is not read again at
+            // each level.
+            $goesOn = null !== $currentNode && $this->areNodesEqual($currentNode, $baseNode);
+            if (self::isZeroWidth($baseNode) || (($goesOn || $fromQuantifier) && $this->isCaptureSensitive($baseNode))) {
+                $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
                 $compacted[] = $child;
 
                 continue;
@@ -114,18 +144,20 @@ final class RepeatRewrites
 
             // A run counted past what PCRE takes goes on in a count of its
             // own: "\d\d{65535}" is no "\d{65536}", which PCRE refuses.
-            if (null === $currentNode || !$this->areNodesEqual($currentNode, $baseNode) || $currentCount + $count > self::MAX_COUNT) {
-                $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+            if (!$goesOn || $currentCount + $count > self::MAX_COUNT) {
+                $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
+                $run = [$child];
                 $currentNode = $baseNode;
                 $currentCount = $count;
                 $currentFromQuantifier = $fromQuantifier;
             } else {
+                $run[] = $child;
                 $currentCount += $count;
                 $currentFromQuantifier = $currentFromQuantifier || $fromQuantifier;
             }
         }
 
-        $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+        $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
 
         return $compacted;
     }
@@ -163,17 +195,16 @@ final class RepeatRewrites
         $quantifier = $node->quantifier;
 
         $short = ['{0,}' => '*', '{1,}' => '+', '{0,1}' => '?'][$quantifier] ?? null;
+        // "{3,3}" says its bound twice.
+        $bounds = $node->bounds;
+        if (null !== $bounds && $bounds->min > 0 && '{'.$bounds->min.','.$bounds->min.'}' === $quantifier) {
+            $short = '{'.$bounds->min.'}';
+        }
+
         if (null !== $short) {
             $this->state->changed(Rewriter::SHORT_QUANTIFIER);
 
             return new QuantifierNode($node->node, $short, $node->type, $node->startPosition, $node->endPosition);
-        }
-
-        // "X{1}+" is possessive, as an atomic group is: it never gives back.
-        if (('{1}' === $quantifier || '{1,1}' === $quantifier) && QuantifierType::Possessive !== $node->type) {
-            $this->state->changed(Rewriter::COUNT_OF_ONE);
-
-            return $node->node;
         }
 
         if ($this->isRemovedRepeat($node)) {
@@ -183,6 +214,15 @@ final class RepeatRewrites
         }
 
         return $node;
+    }
+
+    /**
+     * Whether the quantifier says nothing: "X{1}". "X{1}+" is possessive, as
+     * an atomic group is: it never gives back.
+     */
+    public function isCountOfOne(QuantifierNode $node): bool
+    {
+        return ('{1}' === $node->quantifier || '{1,1}' === $node->quantifier) && QuantifierType::Possessive !== $node->type;
     }
 
     /**
@@ -204,8 +244,8 @@ final class RepeatRewrites
     public function isSingleCharacter(NodeInterface $node): bool
     {
         return match (true) {
-            // Without /u a character is a byte: "é" is two.
-            $node instanceof LiteralNode => 1 === ($this->state->unicodeMode ? mb_strlen($node->value, 'UTF-8') : \strlen($node->value)),
+            // Without UTF a character is a byte: "é" is two.
+            $node instanceof LiteralNode => 1 === ($this->state->utf ? mb_strlen($node->value, 'UTF-8') : \strlen($node->value)),
             $node instanceof CharLiteralNode, $node instanceof CharTypeNode, $node instanceof DotNode,
             $node instanceof CharClassNode, $node instanceof UnicodePropNode => true,
             default => false,
@@ -268,6 +308,8 @@ final class RepeatRewrites
             $children = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
         } elseif ($node instanceof DefineNode) {
             $children = [$node->content];
+        } elseif ($node instanceof ScriptRunNode && null !== $node->content) {
+            $children = [$node->content];
         }
 
         foreach ($children as $child) {
@@ -280,12 +322,139 @@ final class RepeatRewrites
     }
 
     /**
-     * @param array<NodeInterface> $compacted
+     * How many items written alike stand at the start of the list, or at its
+     * end, that would be counted with one more beside them: 1 where nothing
+     * counts the item. An item that is long to read is taken alone, for it
+     * would be read again at each level of nesting.
+     *
+     * @param non-empty-list<NodeInterface> $items
+     *
+     * @return positive-int
+     */
+    public function runLength(array $items, bool $atTheEnd): int
+    {
+        $last = \count($items) - 1;
+        $item = $items[$atTheEnd ? $last : 0];
+        if ($item instanceof QuantifierNode || !self::isShort($item)) {
+            return 1;
+        }
+
+        for ($length = 1; $length <= $last; $length++) {
+            $next = $items[$atTheEnd ? $last - $length : $length];
+            if (!self::isShort($next) || !$this->areNodesEqual($item, $next)) {
+                break;
+            }
+            if (1 === $length && (self::isZeroWidth($item) || $this->isCaptureSensitive($item))) {
+                break;
+            }
+        }
+
+        return $length;
+    }
+
+    /**
+     * The repeat with the items written before it counted in, "_____+"
+     * being "_{5,}", after what is left of the literal they end, "foo*"
+     * being "fo+": null where it repeats another item, or where that is no
+     * shorter, as "aa?" is. A possessive repeat takes one more item where
+     * the item matches one way alone, and has nothing to give back: "abc"
+     * matches "(?:a|ab)(?:a|ab)*+c" and not "(?:a|ab)++c".
+     *
+     * @return list<NodeInterface>|null
+     */
+    private function joined(?NodeInterface $item, int $count, bool $counted, QuantifierNode $repeat): ?array
+    {
+        $bounds = $repeat->bounds;
+        if (!$this->joinsRepeats || null === $item || null === $bounds) {
+            return null;
+        }
+
+        // A group left its parentheses where nothing repeats it: "(?:ab)"
+        // written before "(?:ab)*" is "ab" here.
+        $repeated = $repeat->node;
+        $held = $repeated instanceof GroupNode && GroupType::NonCapturing === $repeated->type && null === $repeated->flags ? $repeated->child : $repeated;
+        $before = null;
+        if (!$this->areNodesEqual($item, $repeated) && !$this->areNodesEqual($item, $held)) {
+            if ($counted || 1 !== $count || !$item instanceof LiteralNode || $item->isRaw || !$held instanceof LiteralNode || $held->isRaw || '' === $held->value) {
+                return null;
+            }
+
+            $start = $item->value;
+            for ($count = 0; str_ends_with($start, $held->value); $count++) {
+                $start = substr($start, 0, -\strlen($held->value));
+            }
+            if (0 === $count) {
+                return null;
+            }
+
+            $end = \strlen($item->value) === $item->endPosition - $item->startPosition ? $item->startPosition + \strlen($start) : $item->endPosition;
+            $before = '' === $start ? null : new LiteralNode($start, $item->startPosition, $end);
+            $item = $held;
+        }
+
+        // Read last, for the item it would count alone: a group in a group
+        // is not read again at each level.
+        if ($this->isCaptureSensitive($repeated) || (QuantifierType::Possessive === $repeat->type && !self::matchesOneWay($repeated))) {
+            return null;
+        }
+
+        $min = $bounds->min + $count;
+        $max = null === $bounds->max ? null : $bounds->max + $count;
+        if (max($min, $max) > self::MAX_COUNT) {
+            return null;
+        }
+
+        $quantifier = match (true) {
+            null === $max => 1 === $min ? '+' : '{'.$min.',}',
+            $min === $max => '{'.$min.'}',
+            default => '{'.$min.','.$max.'}',
+        };
+        $length = \strlen($this->state->written($item));
+        $written = ($counted ? $length + \strlen('{'.$count.'}') : $length * $count) + \strlen($repeat->quantifier);
+        if (\strlen($quantifier) >= $written) {
+            return null;
+        }
+
+        $joined = new QuantifierNode($repeated, $quantifier, $repeat->type, null === $before ? $item->getStartPosition() : $before->endPosition, $repeat->endPosition);
+
+        return null === $before ? [$joined] : [$before, $joined];
+    }
+
+    /**
+     * Whether an item matches one way alone where it matches: a character,
+     * a class of them, or several in a row.
+     */
+    private static function matchesOneWay(NodeInterface $item): bool
+    {
+        if ($item instanceof SequenceNode || ($item instanceof GroupNode && GroupType::NonCapturing === $item->type)) {
+            foreach ($item->getChildren() as $child) {
+                if (!self::matchesOneWay($child)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return $item instanceof LiteralNode || $item instanceof CharLiteralNode || $item instanceof CharTypeNode
+            || $item instanceof CharClassNode || $item instanceof UnicodePropNode || $item instanceof DotNode;
+    }
+
+    /**
+     * Ends the run counted so far: a count where the items are enough of
+     * them, or where one is counted already. Letters past ASCII, which need
+     * a group without u, stay as written where the count would be longer
+     * than they are: "éééé" is no "(?:é){4}".
+     *
+     * @param list<NodeInterface> $compacted
+     * @param list<NodeInterface> $run
      *
      * @param-out null $currentNode
+     * @param-out array{} $run
      */
     private function flushCompactedSequence(
         array &$compacted,
+        array &$run,
         ?NodeInterface &$currentNode,
         int &$currentCount,
         bool &$currentFromQuantifier
@@ -294,17 +463,22 @@ final class RepeatRewrites
             return;
         }
 
-        if ($currentCount >= $this->minQuantifierCount || $currentFromQuantifier) {
-            $compacted[] = $this->createQuantifiedNode($currentNode, $currentCount);
-        } else {
-            for ($i = 0; $i < $currentCount; $i++) {
-                $compacted[] = $currentNode;
-            }
+        $counted = $currentCount >= $this->minQuantifierCount || $currentFromQuantifier ? $this->createQuantifiedNode($currentNode, $currentCount) : null;
+        if ($counted instanceof QuantifierNode && $counted->node !== $currentNode && $currentNode instanceof LiteralNode && $currentNode->value >= "\x80" && !$currentFromQuantifier) {
+            $length = $run[\count($run) - 1]->getEndPosition() - $run[0]->getStartPosition();
+            $counted = $length > 0 && \strlen($this->state->written($counted)) > $length ? null : $counted;
         }
+        array_push($compacted, ...null === $counted ? $run : [$counted]);
 
+        $run = [];
         $currentNode = null;
         $currentCount = 0;
         $currentFromQuantifier = false;
+    }
+
+    private static function isShort(NodeInterface $item): bool
+    {
+        return $item->getEndPosition() - $item->getStartPosition() <= self::SHORT_ITEM;
     }
 
     /**
@@ -361,12 +535,38 @@ final class RepeatRewrites
 
     private function areNodesEqual(NodeInterface $a, NodeInterface $b): bool
     {
-        // Simple equality: same type and same string representation
+        return self::haveOneShape($a, $b) && $this->state->spelling($a) === $this->state->spelling($b);
+    }
+
+    /**
+     * Whether two nodes are of one kind, and so are the parts they hold. The
+     * first difference ends the reading: a short group beside a long one
+     * does not have the long one written out, at each level of nesting.
+     */
+    private static function haveOneShape(NodeInterface $a, NodeInterface $b): bool
+    {
         if ($a::class !== $b::class) {
             return false;
         }
 
-        return $this->state->spelling($a) === $this->state->spelling($b);
+        [$parts, $others] = match (true) {
+            $a instanceof SequenceNode && $b instanceof SequenceNode => [array_values($a->children), array_values($b->children)],
+            $a instanceof AlternationNode && $b instanceof AlternationNode => [array_values($a->alternatives), array_values($b->alternatives)],
+            $a instanceof GroupNode && $b instanceof GroupNode => [[$a->child], [$b->child]],
+            $a instanceof QuantifierNode && $b instanceof QuantifierNode => [[$a->node], [$b->node]],
+            default => [[], []],
+        };
+        if (\count($parts) !== \count($others)) {
+            return false;
+        }
+
+        foreach ($parts as $place => $part) {
+            if (!self::haveOneShape($part, $others[$place])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function createQuantifiedNode(NodeInterface $node, int $count): NodeInterface

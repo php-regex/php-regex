@@ -8,6 +8,14 @@ CHANGELOG
    grapheme cluster, "\X", ends where the Unicode segmentation rules say,
    which the automata solver does not read.`, where it named backreferences,
    subroutines, callouts and control verbs.
+ * The solver refuses a class whose characters it cannot tell for the PCRE2 of
+   the target with `Which characters this class matches is not known for the
+   PCRE2 of the target, so the automata solver does not read it.`, where it
+   named backreferences, subroutines, callouts and control verbs;
+   `matchEquivalent()` still names those. For a target of 10.45 and later, it
+   refuses so a class the interpreter may take any byte for:
+   `intersection('/(*NO_JIT)^[\x{100}\x{3F4}-\x{520}]b$/iu', '/^ab$/u')` gave
+   `ab`, which PCRE2 10.50 does not find.
  * The solver refuses `\C` under UTF, which the validator refuses first but
    a tree read without validation, as the `graph` command reads one, still
    holds, with `Under UTF, "\C" matches one code unit, which can split a
@@ -701,6 +709,26 @@ CHANGELOG
    `matchedLiteral()` does, while it combines the strings of a sequence: a
    pattern of twenty nested `(?:…){4}` around `a`, 4^20 bytes spelled out, no
    longer exhausts memory, and the answer is `null`.
+ * `(?-r)` and `(?^)` lift the restriction `(*CASELESS_RESTRICT)` sets, which
+   the solver read as in force all through the pattern:
+   `/(*CASELESS_RESTRICT)^(?-r:k)$/iu` matches the Kelvin sign, U+212A, and
+   was said to match what `/(*CASELESS_RESTRICT)^k$/iu` does.
+ * The solver reads `.`, the types, the properties and the POSIX classes under
+   `i` with `r`: `/^\w\w*$/iur` and `/^\w+$/iur` were not compared, as `\w`
+   holds `k` and `s`. `r` parts letters that are written, and these write none.
+ * A class that holds `\D`, `\S`, `\W` or a negated POSIX class kept to ASCII
+   beside another member, `[\Wk]` under `(?ia)`, is not known for a target the
+   running PCRE2 reads otherwise than: up to 10.44 it may leave out what is past
+   U+00FF, and an intersection with U+0660 was said to be empty for 10.50. Nor
+   is `[:^ascii:]` beside another POSIX class: `[[:^ascii:][:ascii:]]` leaves
+   out all of it there. Nor, without the properties of Unicode, is a negated
+   type beside a property in a class of all but them:
+   `/(*UTF)^[^\S\p{Nd}]$/` matches U+3000 up to 10.44 and not from 10.45 on.
+ * `rewritesAlikeInPlace()` and `matchEquivalent()` read each node of a
+   pattern and each set of characters once to tell whether two patterns are
+   built alike, however many nodes hold the set and however deep the node
+   is: a set was written out again for each `\w` of the pattern, some 0.6 MB
+   each time under `u`, and a group again at each level around it.
  * `matchEquivalent()` throws a `ComplexityException` where it would prove two
    patterns alike and the JIT of the target may read them apart, one being no
    other spelling of the other: `/aaaa(?:[\pL])?/` and `/aaaa[\pL]?/`, of which

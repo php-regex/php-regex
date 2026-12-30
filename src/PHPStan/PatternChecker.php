@@ -393,9 +393,9 @@ final class PatternChecker
 
     /**
      * The analysis that reads a pattern for the lowest version a call is
-     * judged for, and asks the later ones about a flag it finds useless,
-     * built once for each set of versions. A pattern a later version reads
-     * otherwise is not reported here.
+     * judged for, and asks the later ones about a flag it finds useless and
+     * about an optimization, built once for each set of versions. A pattern a
+     * later version reads otherwise is not reported here.
      *
      * @param list<RegexParser> $later
      */

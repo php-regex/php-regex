@@ -316,13 +316,12 @@ CHANGELOG
    lazy, still keeps every quantifier of the pattern as written.
  * A non-atomic lookaround, `(*napla:...)`, `(*naplb:...)`, `(?*...)` or
    `(?<*...)`, no longer keeps the possessive rewrite out of the whole
-   pattern: `/(*napla:x)xa+b/` becomes `/(?*x)xa++b/` and
-   `/(*napla:xa+b)x/` becomes `/(?*xa++b)x/`, the lookaround spelled in its
-   short form as every rewrite of such a pattern spells it. Past the end of
+   pattern: `/(*napla:x)xa+b/` becomes `/(*napla:x)xa++b/`
+   and `/(*napla:xa+b)x/` becomes `/(*napla:xa++b)x/`. Past the end of
    a non-atomic lookahead the engine reads what follows from where the
    lookahead stands, whatever its body matched, and fails there again on
    every way the body ends: a repetition that may end one is made
-   possessive, `/(*napla:xa+)x/` becoming `/(?*xa++)x/`, unless the pattern
+   possessive, `/(*napla:xa+)x/` becoming `/(*napla:xa++)x/`, unless the pattern
    holds a reference, a condition on a group or a scan substring, which may
    read what the body captured. `/^(*napla:x(a+b?))x[ab-]*\1$/` matches
    `xaaba`, group 1 giving an `a` back to the reference, where `(a++b?)`
@@ -440,18 +439,25 @@ CHANGELOG
    `/(*ANYCRLF)[^a](?:b)?c/` became, where the interpreter finds nothing with
    either. They do not work out which matches are lost: they count the pattern
    by its shape, so some rewrites the JIT reads right are withheld too. The
-   optimizer still drops an `s` or an `m` nothing reads, and the flags given
-   as `$unusedFlags`, but for an `i`, under which PCRE2 compiles a character
-   otherwise. For 10.50 and later only a pattern with a Unicode property or
+   optimizer still drops an `s` or an `m` nothing reads, the flags given as
+   `$unusedFlags` and the idle backslashes. An `i` goes there, given or not,
+   only where nothing the pattern writes may have another case: a letter, a
+   character past ASCII, a backreference or a control verb keeps it. With
+   `simplify: false`, it stays, and so do the backslashes, as PCRE2 compiles a
+   character otherwise under `i`. For 10.50 and later only a pattern with a Unicode property or
    `(*UCP)`, without `u`, one under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, or
    one with such a capture that holds another, `\K`, a mark or such a call, is
    concerned.
  * For a target of PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles,
    `optimize()` writes no class of the two cases of a letter of one byte but
-   `k` and `s`, repeated twice or more, unless `verifyWithAutomata` is off,
+   `k` and `s`, repeated twice or more, with `verifyWithAutomata` or without,
    and `Modernizer` keeps the group around one, without a target too:
    `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
-   there, and `/(?:[aA]){2}/` became `/[aA]{2}/`.
+   there, `/(?:[aA]){2}/` became `/[aA]{2}/`, and `/[aA]{2}[aA]/` became
+   `/[aA]{3}/`. `optimize()` leaves a pattern that holds such a repeat as it
+   is written, but for a flag nothing reads and a backslash no one needs:
+   what stands around it decides which case is looked for, and
+   `/\d{0}[aA]{2}/` finds `aA` there, where `/[aA]{2}/` does not.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepair::$sameMatches` answers for every call, no longer for the
@@ -492,3 +498,96 @@ CHANGELOG
    bare is left as written whole, as any rewrite may change what the engine
    reads there: `/(?:x|y)-\w+\p{Pc}/u`, which became `/[xy]-\w+\p{Pc}/u`,
    is now given back unchanged.
+ * A rewrite changes the text of what it rewrites, and nothing else. The
+   rest keeps the spelling the author chose, `/(*pla:a)\cIb{1}/` becoming
+   `/(*pla:a)\cIb/`, and only loses the backslashes that say nothing:
+   `/\-[\.]{1}/` is given as `/-[.]/`. With `simplify: false`, a
+   pattern no part of which is rewritten is given back as it is written,
+   idle backslashes included.
+ * A class is sorted only where the pattern is no longer for it as it is
+   written, under its delimiter and its modifiers. A range stays whole,
+   `/[^ -~]+a{1}/` becoming `/[^ -~]+a/`, where the punctuation, the digits
+   and the letters it holds were written apart. Sorted to the same length, a
+   class is left alone where that would write a range between punctuation
+   marks: `[>=<]` is easier to read than `[<->]`. An alternation still
+   becomes a class where that is one character more: `/a|b/` is given as
+   `/[ab]/`.
+ * A class beside a range that looks like a slip keeps its members:
+   `[a-zA-z]` is `[A-z]`, and was more likely meant as `[a-zA-Z]`. The
+   ranges are those `regex.lint.charclass.suspiciousRange` reports, so what
+   the lint warns of is not merged away before it is read: neither
+   `/[1-24]x/` nor `/[0-59]|[6-8]/` is rewritten, which became `/[124]x/` and
+   `/[0-596-8]/`. `[ -~a]` still becomes `[ -~]`.
+ * `optimize()` gives in one call what it needed two for: `/(?:ab){1}c/`
+   becomes `/abc/`, no longer `/(?:ab)c/`, `/a{2}(?:ab)/` becomes `/a{3}b/`,
+   no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`:
+   what a rewrite leaves is read once more by those made before it. Two
+   things are not: what `factorize` writes, `/abc|abd/` being given as
+   `/ab(?:c|d)/`, and what is left once the check refused a part.
+   A count written `{3,3}` is written `{3}`. The whitespace before the
+   delimiter and after the modifiers stays, a flag that goes included.
+ * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
+   that is no UTF-8: the spaces between the letters beside such a byte were
+   dropped. Those of a group whose brackets go still go with them, as in any
+   pattern: `/(?:a b){1} c/x` becomes `/ab c/x`. So it does under a bracket
+   delimiter, where a class that no longer holds both brackets has one
+   escaped, `[{|}~]` becoming `[\{-~]` between braces, beside a comment that
+   names `App\Entity`, and where a branch goes, its `|` with it.
+ * The option `simplify`, on by default, takes out what says nothing: a
+   member of a class the others hold, `[\s\t]` becoming `\s` and `[a-fA-F-]`
+   under `i` `[a-f-]`; the brackets around one type, property, letter or
+   digit, `[^\d]` becoming `\D`, where `[.]` and `[ ]` stay; an `i` no
+   letter reads; a backslash no one needs, `/\<a\>/` becoming `/<a>/`;
+   an item written before its own repeat, `\d\d*` becoming `\d+`; and a
+   group that holds nothing together, `/a(?:\d+)b/` becoming `/a\d+b/`.
+   Branches of one character each become a class, signs and types too:
+   `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`. A letter
+   past ASCII stays a branch under `i` without `u`: under a Greek locale,
+   without the JIT, `/[\xF2+]/i` finds the capital of that final sigma, and
+   `/\xF2|\+/i` does not. Each is
+   proven as any other rewrite is, and one refused is made again without
+   them, but for the `i` and the backslash, which go without a proof where
+   the rest is refused or nothing else changes. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the
+   first two. What goes is held in every locale and by the target's own
+   tables of Unicode: `[a-zA-Z-]` keeps both cases under `i`, as Turkish
+   does not pair `i` and `I`, and `[\w\x{A7DC}]` its letter for PCRE2 10.44,
+   which does not know it.
+ * Classes PCRE2 misreads beside one another are no longer made one:
+   `/[[:print:]]|[[:space:]^2]/u` stays for a target before PCRE2 10.43,
+   whose JIT finds no tab in `[[:print:][:space:]^2]`; so does
+   `/[[:^ascii:]]|[[:ascii:]é]/u` before 10.45, which finds no `Ω` with one
+   class, and `/[\p{L}]|[\p{Any}]/` from 10.45 on. From 10.45 on, too,
+   `/(?:\d|\x{100}|[\x{3F4}-\x{520}])b/iu` stays: without the JIT, PCRE2
+   takes any byte for `[\d\x{100}\x{3F4}-\x{520}]`. The `0` stays in
+   `/x[^\d0\x{100}\x{3F4}-\x{520}]b/iu` for the same reason: without it,
+   the class refuses `a`. For a target of 10.45 and later, a pattern that
+   holds such a class stays as it is written, but for a flag nothing reads
+   and a backslash no one needs: what is around the class may decide whether
+   PCRE2 takes that byte. So does one that holds, for a release before, a
+   class that may take more than it says: `/(?:\n)+[^[:print:]\s]/u` finds
+   `"\n\n"` with the JIT of 10.42, and `/\n+[^[:print:]\s]/u` nothing.
+ * Under UTF, where no property says what `\w` matches, it stays in its class:
+   `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
+   `/(*UTF)\w/` finds nothing. So does `\W`: `/(*UTF)(?:^|\W)\w/` finds `é`
+   under `ru_RU.KOI8-R`, and `/(*UTF)(?:^|[^\w])\w/` does not. No rewrite is
+   made there of a pattern that holds `\w`, `\W`, `\s`, `\S` or `[[:<:]]` and
+   a lookahead that is not negative: from PCRE2 10.43 `/(*UTF)(?=\w)\S/` finds `é` under
+   `fr_FR.ISO8859-1`, and `/(*UTF)(?:(?=\w))\S/` does not. Nor is one that
+   repeats one of these types outside a group, nor, in a pattern that holds one
+   of these, anything but digits, a dot, characters of ASCII or all
+   but one of those, except for a flag nothing reads and a backslash no one
+   needs: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and
+   `/(*NO_JIT)(*UTF)x\w+b/` does not. `(?aD)`, `(?aP)` and `(?aT)` hold nothing
+   back, nor does a POSIX class: `/(*UTF)x(?:\h)+[[:alpha:]]/` becomes
+   `/(*UTF)x\h+[[:alpha:]]/`. Under `i`, `i`, `k` and `s` are held back too, which may have a case past
+   ASCII: `/(*UTF)s?\w/i` finds `é` there, and `/(*UTF)(?:s)?\w/i` does not.
+ * `[[:<:]]` and `[[:>:]]` stay as written in a pattern that keeps `\w` to
+   ASCII, by `(?aW)` or `(?a)`: `/(?aW)é[[:>:]]/u` finds `é` in `éa`, where
+   `/(?aW)é\b(?<=\w)/u`, which `Modernizer` wrote, finds nothing. The
+   optimizer wrote it too with `verifyWithAutomata: false`, and the check
+   refused it: `/(?aW)(?:é)[[:>:]]/u` becomes `/(?aW)é[[:>:]]/u`.
+ * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
+   tables of the locale which characters are ASCII, and those of
+   `fr_FR.ISO8859-1` hold `é`.
+ * A run of a letter past ASCII is counted only where that is no longer:
+   without `u`, `/éééé/` stays, where it became `/(?:\xC3\xA9){4}/`.

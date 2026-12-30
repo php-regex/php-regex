@@ -89,7 +89,7 @@ final class QuantifiedGroupKeptTest extends TestCase
 
         yield 'a count of one two groups deep' => [
             'pattern' => '/^(?:(?:a{1}b)c)+$/',
-            'expected' => '/^(?:(?:ab)c)+$/',
+            'expected' => '/^(?:abc)+$/',
             'subjects' => ['abcabc', 'abcc', 'abc'],
         ];
 
@@ -119,7 +119,7 @@ final class QuantifiedGroupKeptTest extends TestCase
 
         yield 'a group emptied by a repeat of zero, after a letter' => [
             'pattern' => '/(?:é)(?:(?:a{0})){0,2}/u',
-            'expected' => '/é(?:(?:)){0,2}/u',
+            'expected' => '/é(?:){0,2}/u',
             'subjects' => ['', 'é', 'éé'],
         ];
 
@@ -131,7 +131,7 @@ final class QuantifiedGroupKeptTest extends TestCase
 
         yield 'a class written before a group with a count of one' => [
             'pattern' => '/-[^[:alpha:]c.]{1,3}+(?:\$\.{1}){0,2}[^\]]/U',
-            'expected' => '/-[^[:alpha:]c.]{1,3}+(?:\$\.){0,2}[^\]]/U',
+            'expected' => '/-[^[:alpha:].]{1,3}+(?:\$\.){0,2}[^\]]/U',
             'subjects' => ["-1_\n\t", '-1$.$.x', '-1..'],
         ];
     }

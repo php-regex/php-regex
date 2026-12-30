@@ -58,6 +58,7 @@ use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Syntax\WordEdge;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Parser\Text\Utf8;
 
 /**
  * Writes a regex tree back as a pattern, delimiters and flags included.
@@ -69,6 +70,8 @@ use PHPRegex\Parser\Text\Bytes;
  *   each construct come back from the source, and a node the source does
  *   not hold, one an optimizer wrote, is spelled by the library. The rest
  *   of the library prints this way.
+ * - shortened() gives it back so too, but for the backslashes and escapes a
+ *   character needs none of: what an optimizer writes.
  * - normalized() writes the library's spelling whatever the source, so
  *   that two patterns written differently print the same.
  * - pretty() writes the normalized spelling and, under an x the pattern
@@ -160,7 +163,8 @@ final class PatternPrinter extends AbstractNodeVisitor
     private const UTF_PATTERN_WHITE_SPACE = ["\u{85}" => '\\x{85}', "\u{200E}" => '\\x{200E}', "\u{200F}" => '\\x{200F}', "\u{2028}" => '\\x{2028}', "\u{2029}" => '\\x{2029}'];
 
     /**
-     * The characters a literal escapes in a class.
+     * The symbol of each lookaround and of the atomic group, by the names
+     * PCRE2 reads them by.
      */
     private const NAMED_GROUP_SYMBOLS = [
         'plb' => '(?<=', 'positive_lookbehind' => '(?<=',
@@ -183,6 +187,9 @@ final class PatternPrinter extends AbstractNodeVisitor
         '(?>' => '(*atomic:',
     ];
 
+    /**
+     * The characters a literal escapes in a class.
+     */
     private const CHAR_CLASS_META = [
         '\\' => true, ']' => true, '-' => true, '^' => true, '[' => true,
     ];
@@ -211,6 +218,23 @@ final class PatternPrinter extends AbstractNodeVisitor
      */
     private ?array $classEdges = null;
 
+    /**
+     * Whether the class being printed holds a closing bracket.
+     */
+    private bool $classHoldsClosingBracket = false;
+
+    /**
+     * Whether the class being printed is negated.
+     */
+    private bool $classIsNegated = false;
+
+    /**
+     * The hyphens of that class that need a backslash (see movedHyphens()).
+     *
+     * @var array<int, true>
+     */
+    private array $movedHyphens = [];
+
     private string $delimiter = '/';
 
     private string $closingDelimiter = '/';
@@ -226,6 +250,14 @@ final class PatternPrinter extends AbstractNodeVisitor
      * Pattern body the AST was parsed from, when it is known.
      */
     private ?string $source = null;
+
+    /**
+     * The characters past ASCII the source writes raw, read once a literal
+     * asks for them.
+     *
+     * @var array<string, true>|null
+     */
+    private ?array $rawCharacters = null;
 
     /**
      * The body "[[:<:]]" and "[[:>:]]" are read back from: the source the
@@ -260,6 +292,18 @@ final class PatternPrinter extends AbstractNodeVisitor
      * one that opens a quote.
      */
     private ?NodeInterface $sourcePattern = null;
+
+    /**
+     * The pattern the printer was opened on, whose modifiers part() starts
+     * from.
+     */
+    private ?RegexNode $opened = null;
+
+    /**
+     * Whether a literal takes the library's spelling where it is shorter
+     * than the author's.
+     */
+    private bool $shortens = false;
 
     /**
      * The layout of the pattern being formatted or pretty printed. While it
@@ -429,6 +473,21 @@ final class PatternPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * A printer that writes a pattern as its author wrote it, but for the
+     * backslashes and escapes a character needs none of: a literal, in a
+     * class or not, takes the shorter of the author's spelling and the
+     * library's, the author's where they are as long. What an optimizer
+     * writes: a rewrite never makes longer a part it left alone.
+     */
+    public static function shortened(): self
+    {
+        $printer = new self();
+        $printer->shortens = true;
+
+        return $printer;
+    }
+
+    /**
      * A printer that writes a pattern in the normalized spelling and, under
      * an x the pattern already has, lays it out over lines as the formatter
      * does, at a width of 80. Without x it writes one line, as a line break
@@ -488,15 +547,20 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->inExtendedClass = false;
         $this->inClassOfExtendedClass = false;
         $this->classEdges = null;
+        $this->classIsNegated = false;
+        $this->classHoldsClosingBracket = false;
+        $this->movedHyphens = [];
         $this->delimiter = '/';
         $this->closingDelimiter = '/';
         $this->flags = '';
         $this->utfVerb = false;
         $this->source = null;
+        $this->rawCharacters = null;
         $this->edgeSource = null;
         $this->unicodeLookSource = null;
         $this->quotedSpans = null;
         $this->sourcePattern = null;
+        $this->opened = null;
         $this->layout = null;
         $this->countsCodePoints = false;
         $this->refusal = null;
@@ -507,6 +571,53 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->groupsTheEngineReads = [];
         $this->bracketMark = null;
         $this->spacedBraces = null;
+    }
+
+    /**
+     * Stands the printer at the start of a pattern, whose source, delimiter
+     * and modifiers part() then reads. Printing a pattern does it as well.
+     */
+    public function open(RegexNode $node): void
+    {
+        $this->opened = $node;
+        $this->capturesOpened = 0;
+        $this->delimiter = $node->delimiter;
+        $this->flags = $node->flags;
+        $this->utfVerb = self::startsWithUtfVerb($node->pattern);
+        $this->closingDelimiter = Delimiters::closing($node->delimiter);
+        $this->source = $this->collapseExtendedComments || !$this->preserveSpelling
+            ? null
+            : $node->source;
+        $this->rawCharacters = null;
+        $this->unicodeLookSource = self::unicodeLookSourceOf($node);
+        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
+        $this->quotedSpans = null;
+        $this->sourcePattern = $node->pattern;
+        // A "\Q...\E" run holding a bracket of the delimiter that pairs with
+        // one PHP counts stays as written: respelled "\{", PHP would not
+        // count it.
+        $this->keptQuotedBrackets = $this->delimiter === $this->closingDelimiter
+            ? []
+            : DelimiterBrackets::asWritten($node, $this->source, $this->quotedSpans(), false)[1];
+    }
+
+    /**
+     * One node on its own, as the pattern the printer was opened on would
+     * write it under the modifiers it starts with: a node of that pattern, or
+     * one written in its place that holds some of them.
+     *
+     * @param bool $isBalanced whether a bracket of the delimiter that pairs with none in the node is
+     *                         escaped: "[{-~]" is "[\{-~]" between braces
+     */
+    public function part(NodeInterface $node, bool $isBalanced = false): string
+    {
+        $write = function () use ($node): string {
+            $this->flags = $this->opened->flags ?? '';
+
+            return $node->accept($this);
+        };
+
+        return $isBalanced ? $this->endingWhereWritten($write(), $write) : $write();
     }
 
     /**
@@ -618,24 +729,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $this->formatRegex($node);
         }
 
-        $this->capturesOpened = 0;
-        $this->delimiter = $node->delimiter;
-        $this->flags = $node->flags;
-        $this->utfVerb = self::startsWithUtfVerb($node->pattern);
-        $this->closingDelimiter = Delimiters::closing($node->delimiter);
-        $this->source = $this->collapseExtendedComments || !$this->preserveSpelling
-            ? null
-            : $node->source;
-        $this->unicodeLookSource = self::unicodeLookSourceOf($node);
-        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
-        $this->quotedSpans = null;
-        $this->sourcePattern = $node->pattern;
-        // A "\Q...\E" run holding a bracket of the delimiter that pairs with
-        // one PHP counts stays as written: respelled "\{", PHP would not
-        // count it.
-        $this->keptQuotedBrackets = $this->delimiter === $this->closingDelimiter
-            ? []
-            : DelimiterBrackets::asWritten($node, $this->source, $this->quotedSpans(), false)[1];
+        $this->open($node);
 
         $write = function () use ($node): string {
             $this->capturesOpened = 0;
@@ -810,7 +904,26 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         // Special case for closing bracket outside char class
         if (!$this->inCharClass && ']' === $value && ']' !== $this->closingDelimiter) {
-            return $this->writtenSpelling($node, $value, $value);
+            // "\]" pairs with "\[" for whoever reads it: it stays.
+            return $this->writtenSpelling($node, $value, $this->shortens ? null : $value);
+        }
+
+        // A caret negates a class it opens: anywhere else in one it needs no
+        // backslash.
+        if ('^' === $value && null !== $this->classEdges && '^' !== $this->delimiter) {
+            if ($node === self::firstCharacter($this->classEdges[0]) && !$this->classIsNegated) {
+                return '\\^';
+            }
+
+            if ($this->shortens) {
+                return '^';
+            }
+        }
+
+        // Off the place it was written bare at, a closing bracket would close
+        // the class, and a hyphen make a range of the members beside it.
+        if ((']' === $value && null !== $this->classEdges && $node !== self::firstCharacter($this->classEdges[0])) || isset($this->movedHyphens[spl_object_id($node)])) {
+            return $this->escapeString($value);
         }
 
         // A hyphen first or last in a class is a member: it needs no
@@ -890,20 +1003,23 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
-        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges];
+        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens, $classHoldsClosingBracket] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens, $this->classHoldsClosingBracket];
         $this->inCharClass = true;
         $this->inClassOfExtendedClass = $inExtendedClass || $inClassOfExtendedClass;
         $this->inExtendedClass = false;
         $parts = $node->expression instanceof AlternationNode || $node->expression instanceof SequenceNode ? $node->expression->getChildren() : [$node->expression];
         $this->classEdges = $this->inClassOfExtendedClass || [] === $parts ? null : [$parts[0], $parts[\count($parts) - 1]];
+        $this->classIsNegated = $node->isNegated;
+        $this->classHoldsClosingBracket = [] !== array_filter($parts, static fn (NodeInterface $part): bool => $part instanceof LiteralNode && ']' === $part->value);
+        $this->movedHyphens = null === $this->source ? [] : self::movedHyphens(array_values($parts));
 
         try {
             $negation = $node->isNegated ? '^' : '';
             $members = $node->expression->accept($this);
 
-            return '['.$negation.$members.$this->beforeClassEnd($node, $members).']';
+            return '['.$negation.(!$node->isNegated && self::readsAsPosixItem($members) ? '\\' : '').$members.$this->beforeClassEnd($node, $members).']';
         } finally {
-            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges];
+            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens, $this->classHoldsClosingBracket] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens, $classHoldsClosingBracket];
         }
     }
 
@@ -1517,6 +1633,10 @@ final class PatternPrinter extends AbstractNodeVisitor
                 || (' ' === $char && ($this->inClassOfExtendedClass || ($this->inCharClass && str_contains($this->flags, self::EXTENDED_MORE))))
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
+            } elseif (!$unicodeMode && null !== ($raw = $this->characterWrittenRaw($value, $i)) && (!$escapeExtended || false === strpbrk($raw, "\x85\xA0"))) {
+                // Raw, x may skip these two bytes even inside a character.
+                $result .= $raw;
+                $i += \strlen($raw) - 1;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
                 // Escape control characters and extended ASCII
                 $escape = match (\ord($char)) {
@@ -1535,6 +1655,81 @@ final class PatternPrinter extends AbstractNodeVisitor
         }
 
         return [] === $skipped ? $result : strtr($result, $skipped);
+    }
+
+    /**
+     * Whether PCRE2 takes a class of these members for a POSIX item, which
+     * it refuses out of a class: "[.a.]", "[=a=]" and "[:a:]". A backslash
+     * before the last sign does not keep it from it, and one before the
+     * first does.
+     */
+    private static function readsAsPosixItem(string $members): bool
+    {
+        return \strlen($members) > 1 && str_contains(':.=', $members[0]) && str_ends_with($members, $members[0]);
+    }
+
+    /**
+     * What a member of a class starts with: a range starts with its first
+     * end.
+     */
+    private static function firstCharacter(NodeInterface $member): NodeInterface
+    {
+        return $member instanceof RangeNode ? $member->start : $member;
+    }
+
+    /**
+     * The hyphens among the members of a class that no longer stand beside
+     * the member they were written after or before, by object: written bare
+     * after a range, "[0-9-!]", one is a member there alone.
+     *
+     * @param list<NodeInterface> $members
+     *
+     * @return array<int, true>
+     */
+    private static function movedHyphens(array $members): array
+    {
+        $moved = [];
+        foreach ($members as $i => $member) {
+            $character = self::firstCharacter($member);
+            $next = $members[$i + 1] ?? null;
+            if (0 === $i || !$character instanceof LiteralNode || '-' !== $character->value || (null === $next && $character === $member)) {
+                continue;
+            }
+
+            if ($members[$i - 1]->getEndPosition() !== $member->getStartPosition() || (null !== $next && $next->getStartPosition() !== $member->getEndPosition())) {
+                $moved[spl_object_id($character)] = true;
+            }
+        }
+
+        return $moved;
+    }
+
+    /**
+     * The character past ASCII that starts at a byte of a literal, where the
+     * printer shortens and the pattern writes that character raw somewhere:
+     * its bytes escaped, "\xC3\xA9" for "é", are four times as long.
+     */
+    private function characterWrittenRaw(string $value, int $at): ?string
+    {
+        if (!$this->shortens || null === $this->source || \ord($value[$at]) < 0x80) {
+            return null;
+        }
+
+        $character = substr($value, $at, Utf8::width($value, $at));
+        if (!mb_check_encoding($character, 'UTF-8')) {
+            return null;
+        }
+
+        if (null === $this->rawCharacters) {
+            $this->rawCharacters = [];
+            for ($i = 0, $length = \strlen($this->source); $i < $length; $i++) {
+                if (\ord($this->source[$i]) >= 0x80) {
+                    $this->rawCharacters[substr($this->source, $i, Utf8::width($this->source, $i))] = true;
+                }
+            }
+        }
+
+        return isset($this->rawCharacters[$character]) ? $character : null;
     }
 
     /**
@@ -1735,9 +1930,9 @@ final class PatternPrinter extends AbstractNodeVisitor
         // Under "<>", the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts, which the name it was written with does not:
         // the name stays. So it does under a delimiter the symbol holds,
-        // "!" for "(?!".
+        // "!" for "(?!", and in a pattern an optimizer rewrites.
         if (null !== $this->source
-            && (('<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])) || $this->symbolHoldsTheDelimiter($opening))
+            && ($this->shortens || ('<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])) || $this->symbolHoldsTheDelimiter($opening))
             && 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source, $matches, 0, $node->getStartPosition())
             && $opening === (self::NAMED_GROUP_SYMBOLS[$matches[1]] ?? null)) {
             return $matches[0];
@@ -1781,7 +1976,7 @@ final class PatternPrinter extends AbstractNodeVisitor
     private function writtenSpelling(NodeInterface $node, string $compiled, ?string $value = null): string
     {
         $written = $this->writtenText($node);
-        if (null === $written) {
+        if (null === $written || ($this->shortens && null !== $value && \strlen($compiled) < \strlen($written))) {
             return $compiled;
         }
 
@@ -2090,7 +2285,7 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         $start = $left->getEndPosition();
         $length = $right->getStartPosition() - $start;
-        if ($length <= 0 || $start < 0 || $start + $length > \strlen($this->source)) {
+        if ($length <= 0 || $start < 0 || $start + $length > \strlen($this->source) || !$this->skipsSpace()) {
             return ['', ''];
         }
 
@@ -2235,13 +2430,23 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         $end ??= \strlen($this->source);
         $length = $end - $start;
-        if ($length <= 0 || $start < 0 || $end > \strlen($this->source)) {
+        if ($length <= 0 || $start < 0 || $end > \strlen($this->source) || !$this->skipsSpace()) {
             return '';
         }
 
         $text = substr($this->source, $start, $length);
 
         return Ascii::isSpace($text) ? $text : '';
+    }
+
+    /**
+     * Whether white space between two nodes is what x skips there. It always
+     * is in a tree as parsed; in one an optimizer wrote, it may be a literal
+     * it moved or joined, "[a  b]" being "[ ab]" once sorted.
+     */
+    private function skipsSpace(): bool
+    {
+        return !$this->shortens || (!$this->inCharClass && str_contains($this->flags, 'x'));
     }
 
     /**
@@ -2332,7 +2537,8 @@ final class PatternPrinter extends AbstractNodeVisitor
         // back counted quoted.
         if ($node instanceof LiteralNode && '[' === $node->value) {
             $written = $this->writtenText($node);
-            if (null !== $written) {
+            // "\[" beside "\]" pairs with it for whoever reads the class.
+            if (null !== $written && (!$this->shortens || '[' === $written || ('\\[' === $written && $this->classHoldsClosingBracket))) {
                 return $this->markedWritten($written);
             }
 
@@ -2349,7 +2555,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             // A "[" before "-" opens no POSIX class: it is written as the
             // pattern wrote it, or unescaped.
             $startCompiled = $start instanceof LiteralNode && '[' === $start->value
-                ? $this->markedWritten($this->writtenText($start) ?? ($this->bracketMarkFor('[') ?? '').'[')
+                ? $this->markedWritten(($this->shortens ? null : $this->writtenText($start)) ?? ($this->bracketMarkFor('[') ?? '').'[')
                 : $start->accept($this);
 
             return $startCompiled.'-'.$node->end->accept($this);

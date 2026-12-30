@@ -29,6 +29,12 @@ final class JitInAFreshProcess
 {
     private const CODE = 'if ("" !== $argv[4] && false === setlocale(LC_CTYPE, $argv[4])) { exit; } $m = []; $r = preg_match(base64_decode($argv[1]), base64_decode($argv[2]), $m, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL, (int) $argv[3]); echo json_encode(["result" => $r, "matches" => $m, "jit" => PCRE_JIT_SUPPORT], JSON_INVALID_UTF8_SUBSTITUTE);';
 
+    /**
+     * Without a php.ini PHP writes its warnings on the standard output, where
+     * the answer is read: they go to the other one.
+     */
+    private const PHP = [\PHP_BINARY, '-n', '-d', 'display_errors=stderr', '-d', 'pcre.jit=1'];
+
     private function __construct() {}
 
     /**
@@ -62,7 +68,7 @@ final class JitInAFreshProcess
      */
     public static function returned(string $pattern, string $subject): int|false
     {
-        $process = proc_open([\PHP_BINARY, '-n', '-d', 'display_errors=stderr', '-d', 'pcre.jit=1', '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), '0', ''], ProcessPipes::descriptors(), $pipes);
+        $process = proc_open([...self::PHP, '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), '0', ''], ProcessPipes::descriptors(), $pipes);
         Assert::assertIsResource($process);
         [$output, $error] = ProcessPipes::drain($pipes);
         fclose($pipes[1]);
@@ -83,7 +89,7 @@ final class JitInAFreshProcess
      */
     public static function answers(string $pattern, string $subject): bool
     {
-        $process = proc_open([\PHP_BINARY, '-n', '-d', 'pcre.jit=1', '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), '0', ''], ProcessPipes::descriptors(), $pipes);
+        $process = proc_open([...self::PHP, '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), '0', ''], ProcessPipes::descriptors(), $pipes);
         Assert::assertIsResource($process);
         [$output] = ProcessPipes::drain($pipes);
         fclose($pipes[1]);
@@ -104,7 +110,7 @@ final class JitInAFreshProcess
     public static function warning(string $pattern, string $subject): ?string
     {
         $code = '$w = null; set_error_handler(static function (int $level, string $message) use (&$w): bool { $w = $message; return true; }); $r = preg_match(base64_decode($argv[1]), base64_decode($argv[2])); echo json_encode(["result" => $r, "warning" => $w, "jit" => PCRE_JIT_SUPPORT]);';
-        $process = proc_open([\PHP_BINARY, '-n', '-d', 'pcre.jit=1', '-r', $code, '--', base64_encode($pattern), base64_encode($subject)], ProcessPipes::descriptors(), $pipes);
+        $process = proc_open([...self::PHP, '-r', $code, '--', base64_encode($pattern), base64_encode($subject)], ProcessPipes::descriptors(), $pipes);
         Assert::assertIsResource($process);
         [$output, $error] = ProcessPipes::drain($pipes);
         fclose($pipes[1]);
@@ -125,7 +131,7 @@ final class JitInAFreshProcess
      */
     private static function run(string $pattern, string $subject, int $offset, string $locale = ''): array
     {
-        $process = proc_open([\PHP_BINARY, '-n', '-d', 'pcre.jit=1', '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), (string) $offset, $locale], ProcessPipes::descriptors(), $pipes);
+        $process = proc_open([...self::PHP, '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), (string) $offset, $locale], ProcessPipes::descriptors(), $pipes);
         Assert::assertIsResource($process);
         [$output, $error] = ProcessPipes::drain($pipes);
         fclose($pipes[1]);

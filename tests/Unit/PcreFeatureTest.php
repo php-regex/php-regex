@@ -71,6 +71,9 @@ final class PcreFeatureTest extends TestCase
         yield 'overflowing backslash number as octal' => ['feature' => PcreFeature::OverflowingBackslashNumberIsOctal, 'before' => '10.36', 'from' => '10.37'];
         yield 'scan substring' => ['feature' => PcreFeature::ScanSubstring, 'before' => '10.44', 'from' => '10.45'];
         yield 'caseless case properties' => ['feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'before' => '10.44', 'from' => '10.45'];
+        // gcc:13, PCRE2 built with its JIT: "/[^s]b/iu" finds nothing in "一b"
+        // up to 10.39, and finds it from 10.40; the interpreter always does.
+        yield 'all but a letter of three cases read right by the JIT' => ['feature' => PcreFeature::JitReadsAllButALetterOfThreeCases, 'before' => '10.39', 'from' => '10.40'];
         // php:8.1-cli (10.39): "/[Aa]{2}/" finds nothing in "aa";
         // php:8.2-cli (10.40) finds it.
         yield 'a repeated class of two cases looked for in either' => ['feature' => PcreFeature::RepeatedCasePairSoughtInEitherCase, 'before' => '10.39', 'from' => '10.40'];
@@ -83,6 +86,9 @@ final class PcreFeatureTest extends TestCase
         // is the release that rewrote how a class is compiled.
         yield 'a class of no character past ASCII read by the study' => ['feature' => PcreFeature::StudyReadsClassOfNoCharacterPastAscii, 'before' => '10.44', 'from' => '10.45'];
         yield 'asserted first character checked against the required one' => ['feature' => PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, 'before' => '10.44', 'from' => '10.45'];
+        // "/[\p{L}\p{Any}]/" on "1": php:8.4-cli (10.44) matches it, Debian's
+        // 10.46 does not.
+        yield 'any character beside another property' => ['feature' => PcreFeature::AnyAddsNothingBesideAProperty, 'before' => '10.44', 'from' => '10.45'];
         yield 'Unicode 16 tables' => ['feature' => PcreFeature::UnicodeSixteenTables, 'before' => '10.44', 'from' => '10.45'];
         // php:8.4-cli (10.44): "/(*napla:(*COMMIT))a/" makes PHP warn
         // "Allocation of JIT memory failed" under pcre.jit=1; 10.45 compiles
@@ -137,8 +143,8 @@ final class PcreFeatureTest extends TestCase
         // php:8.5-cli (10.44): "/(?aS)[\Sk]/iu" does not match "\u{100}";
         // 10.46 (trixie) does.
         yield 'a negated class kept to ASCII beside a member' => ['feature' => PcreFeature::NegatedAsciiClassHeldBesideAMember, 'before' => '10.44', 'from' => '10.45'];
-        // Measured on 10.42 and 10.44, then on 10.46 and 10.50.
-        yield 'a caseless class the interpreter reads past its bytes' => ['feature' => PcreFeature::CaselessClassMayTakeEveryByte, 'before' => '10.44', 'from' => '10.45'];
+        // Measured on 10.42 and 10.44, then on 10.45 to 10.50.
+        yield 'a wide class the interpreter takes every byte for' => ['feature' => PcreFeature::WideClassMayTakeEveryByte, 'before' => '10.44', 'from' => '10.45'];
         yield 'extended class beside a lookbehind' => ['feature' => PcreFeature::ExtendedClassBesideLookbehindCompiles, 'before' => '10.47', 'from' => '10.48'];
         yield 'unclosed brace at the end' => ['feature' => PcreFeature::UnclosedBraceAtPatternEnd, 'before' => '10.47', 'from' => '10.48'];
         yield 'too large at the start' => ['feature' => PcreFeature::TooLargeAtPatternStart, 'before' => '10.46', 'from' => '10.47'];

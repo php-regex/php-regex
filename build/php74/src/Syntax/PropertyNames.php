@@ -16,6 +16,7 @@ namespace PHPRegex\Parser\Syntax;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The property names each PCRE2 release knows.
@@ -231,6 +232,29 @@ final class PropertyNames
     }
 
     /**
+     * Whether the property, as it is written after "\p" or "\P", its braces
+     * included, is made of general categories: "{^Lu}", "L" or "{Xwd}". What
+     * such ones hold of each other no release of Unicode moves, where a script
+     * or a binary property takes characters others hold.
+     */
+    public static function isOfGeneralCategories(string $name): bool
+    {
+        $read = str_replace('^', '', self::loose(trim($name, '{}')));
+
+        return 'lc' === $read || null !== self::categoryBefore1040($read);
+    }
+
+    /**
+     * A property's name as PCRE2 compares it from 10.40 on: in lower case,
+     * without the spaces, the hyphens and the underscores it skips. A "^"
+     * stays.
+     */
+    public static function loose(string $name): string
+    {
+        return Ascii::lower(str_replace(Bytes::split(self::LOOSE_IGNORED), '', $name));
+    }
+
+    /**
      * How PCRE2 10.39 or older, the engine, reads what the property "\p"
      * names means to a release from 10.40, the target, from what follows
      * the letter: whether a "^" the target reads negates it, and the name
@@ -336,16 +360,16 @@ final class PropertyNames
         $scriptOnly = false;
         if ($separator < \strlen($name)) {
             $value = (string) substr($name, $separator + 1);
-            $matchSubject339 = (string) substr($name, 0, $separator);
+            $matchSubject363 = (string) substr($name, 0, $separator);
             switch (true) {
-                case 'bc' === $matchSubject339:
-                case 'bidiclass' === $matchSubject339:
+                case 'bc' === $matchSubject363:
+                case 'bidiclass' === $matchSubject363:
                     [$name, $scriptOnly] = ['bidi'.$value, false];
                     break;
-                case 'sc' === $matchSubject339:
-                case 'script' === $matchSubject339:
-                case 'scx' === $matchSubject339:
-                case 'scriptextensions' === $matchSubject339:
+                case 'sc' === $matchSubject363:
+                case 'script' === $matchSubject363:
+                case 'scx' === $matchSubject363:
+                case 'scriptextensions' === $matchSubject363:
                     [$name, $scriptOnly] = [$value, true];
                     break;
                 default:

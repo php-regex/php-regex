@@ -76,6 +76,7 @@ use PHPStan\Type\Type;
  *                 factorize?: bool,
  *                 minQuantifierCount?: int,
  *                 verifyWithAutomata?: bool,
+ *                 simplify?: bool,
  *             },
  *         },
  *         complexity?: array{enabled?: bool, threshold?: int},

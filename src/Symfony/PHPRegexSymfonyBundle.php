@@ -243,7 +243,7 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                                 ->end()
                                 ->booleanNode('canonicalize_char_classes')
                                     ->defaultTrue()
-                                    ->info('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in.')
+                                    ->info('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or as long with a range between punctuation marks it did not have, or that holds a range that looks like a slip, such as A-z, stays as written.')
                                 ->end()
                                 ->booleanNode('possessive')
                                     ->defaultFalse()
@@ -261,6 +261,10 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                                 ->booleanNode('verify_with_automata')
                                     ->defaultTrue()
                                     ->info('Suggest only the rewrites the automata prove to match the same subjects.')
+                                ->end()
+                                ->booleanNode('simplify')
+                                    ->defaultTrue()
+                                    ->info('Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat, a group that holds nothing together; branches of one character each become a class.')
                                 ->end()
                             ->end()
                         ->end()
@@ -329,6 +333,7 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
      *             factorize: bool,
      *             min_quantifier_count: int,
      *             verify_with_automata: bool,
+     *             simplify: bool,
      *         },
      *     },
      *     paths: array<int, string>,

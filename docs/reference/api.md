@@ -650,6 +650,7 @@ $result = Regex::create()->optimize('/[0-9]+/', new OptimizerOptions(
     factorize: false,               // Factor common prefixes of alternatives
     minQuantifierCount: 4,          // Use {n} only when repetition >= 4
     verifyWithAutomata: true,       // Offer only a rewrite the automata prove
+    simplify: true,                 // Take out what says nothing, [\s\t] -> \s
 ));
 
 // The same, read from a configuration array:
@@ -660,6 +661,15 @@ echo $result->optimized, PHP_EOL;   // /\d+/
 echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 ```
 {: data-run="library" }
+
+Under `simplify`, on by default, what says nothing goes: a member of a class the others hold (`[\w\d-]` becomes
+`[\w-]`), the brackets around one type, letter or digit (`[^\s]` becomes `\S`; `[.]` and `[ ]` stay), an `i` nothing
+in the pattern reads (`/\d+-/i` becomes `/\d+-/`; it stays beside a letter, a character past ASCII, a class or a
+property the case may change, an extended class, a backreference, a control escape such as `\cA`, a condition, a verb, a callout and an option set inside), a backslash no one needs (`\%` becomes `%`), an item written before its own repeat (`\d\d*` becomes `\d+`),
+and a group that holds nothing together (`/a(?:\d+)b/` becomes `/a\d+b/`). Branches of one character each become a
+class, which PCRE2 tries once: `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`.
+A member goes where the others hold it in every locale and in the target's tables of Unicode: `/[a-fA-F]/i` becomes
+`/[a-f]/i`, and `/[a-zA-Z]/i` stays, as a Turkish locale does not pair `i` and `I`.
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
 pattern on every subject (`LanguageSolver::matchEquivalent()`). Where the match solver does not read the pattern, only
@@ -680,9 +690,10 @@ after a repeated character that could give back, is made once more with such gro
 atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
 `/a++(?=b)/`, while `/a+(?!b)/` stays greedy. For a PCRE2 before 10.41, `/(?=(x))x(?:a|b)+c/`, `/[bc]*(?:aa)*c\d+x/` and
-`/(?<=a)[0-9]+x/` stay as written: its JIT may misread what they become. A rewrite refused whole
-still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes
-without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
+`/(?<=a)[0-9]+x/` stay as written: its JIT may misread what they become. A rewrite refused for what `simplify`
+takes out is made again without it. One refused whole still loses the `s` or the `m` nothing in the pattern reads and,
+under `simplify`, such an `i` and the backslashes no one needs: they move no bracket and no repeat, and go without a proof. `/a+(?:b)?+a/m`
+becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
 
 ---
 

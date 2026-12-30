@@ -28,6 +28,7 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
  *     factorize?: bool,
  *     min_quantifier_count?: int,
  *     verify_with_automata?: bool,
+ *     simplify?: bool,
  * }
  */
 final class OptimizerOptions
@@ -43,6 +44,7 @@ final class OptimizerOptions
         'factorize' => 'factorize',
         'minQuantifierCount' => 'min_quantifier_count',
         'verifyWithAutomata' => 'verify_with_automata',
+        'simplify' => 'simplify',
     ];
 
     /**
@@ -50,8 +52,11 @@ final class OptimizerOptions
      *                                      matches every decimal digit
      * @param bool $ranges                  runs of consecutive characters become ranges
      * @param bool $canonicalizeCharClasses members of a class are sorted and merged, "[cbaa]" becoming
-     *                                      "[a-c]"; a class whose members would only move keeps the
-     *                                      order it is written in, "[a-zA-Z0-9_]" staying as it is
+     *                                      "[a-c]"; a class whose members would only move,
+     *                                      "[a-zA-Z0-9_]", that sorted would be longer, or as long with
+     *                                      a range between punctuation marks it did not have, "[>=<]",
+     *                                      or that holds a range that looks like a slip, "[A-z]", stays
+     *                                      as written
      * @param bool $possessive              a quantifier becomes possessive where nothing after it can
      *                                      take back what it matched; off by default, as a backreference
      *                                      can make it change what the pattern matches
@@ -64,6 +69,12 @@ final class OptimizerOptions
      *                                      default. Off, only a rewrite that adds a possessive quantifier
      *                                      or an atomic group is checked, and the others ship as the
      *                                      rewriter writes them
+     * @param bool $simplify                what says nothing goes: a member of a class the others hold,
+     *                                      "[\s\t]" becoming "\s", the brackets around one type, letter or
+     *                                      digit, an "i" no letter reads, a backslash no one needs, an item
+     *                                      written before its own repeat, "\d\d*" becoming "\d+", a group
+     *                                      that holds nothing together, and branches of one character each,
+     *                                      "(?:\+|-)" becoming "[+-]"
      */
     public function __construct(
         public readonly bool $digits = true,
@@ -73,6 +84,7 @@ final class OptimizerOptions
         public readonly bool $factorize = false,
         public readonly int $minQuantifierCount = 4,
         public readonly bool $verifyWithAutomata = true,
+        public readonly bool $simplify = true,
     ) {
         if ($minQuantifierCount < 2) {
             throw new InvalidRegexOptionException(\sprintf('Optimizer option "minQuantifierCount" must be an integer of at least 2, %d given.', $minQuantifierCount));
@@ -82,7 +94,7 @@ final class OptimizerOptions
     /**
      * @param array<array-key, mixed> $options keyed in snake_case: digits, ranges,
      *                                         canonicalize_char_classes, possessive, factorize,
-     *                                         min_quantifier_count, verify_with_automata
+     *                                         min_quantifier_count, verify_with_automata, simplify
      *
      * @throws InvalidRegexOptionException on a key it does not know or a value of the wrong type
      */
@@ -145,6 +157,7 @@ final class OptimizerOptions
             $flags['factorize'] ?? $defaults->factorize,
             $minQuantifierCount ?? $defaults->minQuantifierCount,
             $flags['verifyWithAutomata'] ?? $defaults->verifyWithAutomata,
+            $flags['simplify'] ?? $defaults->simplify,
         );
     }
 }
