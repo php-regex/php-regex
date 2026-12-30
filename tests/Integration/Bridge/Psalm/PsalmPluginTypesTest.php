@@ -340,6 +340,7 @@ final class PsalmPluginTypesTest extends TestCase
         $from = array_key_first(array_filter($lines, static fn (string $line): bool => str_starts_with($line, 'function '.$function.'(')));
         $this->assertNotNull($from, \sprintf('%s declares no %s().', $file, $function));
         $to = array_key_first(array_filter($lines, static fn (string $line, int $index): bool => $index > $from && '}' === rtrim($line), \ARRAY_FILTER_USE_BOTH));
+        $this->assertNotNull($to, \sprintf('%s() does not end.', $function));
 
         $issues = array_values(array_filter(
             PsalmRun::inFile(self::issues(), $file),
