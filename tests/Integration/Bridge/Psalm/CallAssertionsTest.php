@@ -25,6 +25,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use PHPRegex\Psalm\CallAssertions;
+use PHPRegex\Psalm\PsalmInternals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -269,7 +270,7 @@ final class CallAssertionsTest extends TestCase
 
     /**
      * preg_match(...) is the function, not a call: it has no argument, and
-     * the plugin sets nothing on it where it is compared.
+     * the plugin drops nothing of it where it is compared.
      */
     #[Test]
     #[DataProvider('provideFirstClassCallables')]
@@ -280,10 +281,12 @@ final class CallAssertionsTest extends TestCase
         $call = (new NodeFinder())->findFirstInstanceOf($comparison, FuncCall::class);
         $this->assertInstanceOf(FuncCall::class, $call);
 
+        $cached = [['$m' => [[new Truthy()]]]];
+        PsalmInternals::cacheAssertions($analyzer, $call, $cached);
+
         CallAssertions::dropAssertions($comparison, $analyzer, null);
 
-        $this->assertNull($analyzer->node_data->getIfTrueAssertions($call));
-        $this->assertNull($analyzer->node_data->getIfFalseAssertions($call));
+        $this->assertSame($cached, PsalmInternals::cachedAssertions($analyzer, $call));
     }
 
     /**
